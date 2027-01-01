@@ -201,7 +201,7 @@ func TestEveryTextHasEveryLanguage(t *testing.T) {
 func TestEveryPageTextHasEnglish(t *testing.T) {
 	pairs := regexp.MustCompile("(?:L\\(|\\[)(?:'[^']*'|`[^`]*`),(?:'[^'\\p{Cyrillic}]+'|`[^`\\p{Cyrillic}]+`)" +
 		`|pl\([^']*'[^']*','[^']*','[^']*','[^'\p{Cyrillic}]+'\)`) // pl(n, one, two, many, English)
-	for _, f := range []string{"music.js", "calendar.js", "notes.js", "edit.js", "look.js", "themes/neon.js", "themes/pixel.js", "screens.js", "live.js", "main.js"} {
+	for _, f := range []string{"music.js", "calendar.js", "notes.js", "edit.js", "look.js", "themes/neon.js", "themes/pixel.js", "themes/fantasy.js", "screens.js", "live.js", "main.js"} {
 		b, err := os.ReadFile(filepath.Join("web", f))
 		if err != nil {
 			t.Fatal(err)

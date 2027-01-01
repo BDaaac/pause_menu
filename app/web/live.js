@@ -57,7 +57,7 @@ function drop(){planes.forEach(p=>{sc.remove(p.m);p.m.geometry.dispose();p.m.mat
 
 async function open(o){
  S0=o;m={cap:o.capMs};const t0=performance.now();drop();cancelAnimationFrame(raf);
- built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);hints();built=true}},data=load('data').then(async x=>{if(x.view)wear(x.view,U);await fonts();return built||S0!==o?0:x});
+ built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);hints();built=true}},data=load('data').then(async x=>{if(x.view)wear(x.view,U);await Promise.all([fonts(),U.scene.ready]);return built||S0!==o?0:x});
  const s=await get('shot');if(!s||S0!==o)return;
  fit(s.w,s.h);shotTex=tex(s.b,s.w,s.h);U.shot.value=shotTex;U.live.value=1;
  const k=1080/s.h;

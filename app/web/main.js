@@ -38,8 +38,11 @@ const wins=[
 /* ---------- GL ---------- */
 const ren=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});
 const DPR=devicePixelRatio;ren.setPixelRatio(DPR);ren.setSize(W,H,false);ren.outputColorSpace=T.LinearSRGBColorSpace;
-const U={scene:{value:0,set(n){sc.traverse(o=>{const m=o.material;if(m?.isShaderMaterial){m.defines={...m.defines,SCENE:n};m.needsUpdate=true}})}},t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},hue:{value:new T.Matrix3()},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},par:{value:new T.Vector2()},res:{value:new T.Vector2(W*DPR,H*DPR)}};
-const COM=`uniform float t,line,tilt,frz,light,night,dep,live;uniform sampler2D shot;uniform vec2 res,par;uniform vec3 moon;uniform mat3 hue;
+const U={scene:{value:0,set(n){sc.traverse(o=>{const m=o.material;if(m?.isShaderMaterial){m.defines={...m.defines,SCENE:n};m.needsUpdate=true}});
+ // the pictures of the place, up to three; they are let go with the theme
+ const art=PLACES[n-1]?.art||[];this.ready=Promise.all([0,1,2].map(async i=>{const a=U['art'+i];a.value?.dispose();a.value=null;if(!art[i])return;
+  const x=await new T.TextureLoader().loadAsync(art[i]).catch(()=>null);if(U.scene.value!=n)return x?.dispose();if(x){x.anisotropy=4;ren.initTexture(x);a.value=x}}))}},art0:{value:null},art1:{value:null},art2:{value:null},t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},hue:{value:new T.Matrix3()},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},par:{value:new T.Vector2()},res:{value:new T.Vector2(W*DPR,H*DPR)}};
+const COM=`uniform float t,line,tilt,frz,light,night,dep,live;uniform sampler2D shot,art0,art1,art2;uniform vec2 res,par;uniform vec3 moon;uniform mat3 hue;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // integer corners: with float ones some GPUs hash a shared corner differently in neighbour cells, which shows as square seams
 float hi(ivec2 i){return h21(vec2(i));}

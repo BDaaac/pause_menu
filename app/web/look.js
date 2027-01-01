@@ -5,8 +5,9 @@
 import {loc} from './lang.js';
 import neon from './themes/neon.js';
 import pixel from './themes/pixel.js';
+import fantasy from './themes/fantasy.js';
 const BLUE='04155a 0a49c4 cdf4ff 0b3f9c a8e6ff 5fe3ff 1560e0 0b3fb8 9fe6ff 8fdcf5 5fe3ff55 0a2c86 083aa0 9cc6f5 8fd8f7 5fc4f2 2f7dff 0a49c455 0a2f8ce0 082a86 0a3fd0 46c4ff 6ed8ff 96ecff 04155ae0'.split(' ');
-export const THEMES=[['Море','Sea'],['Сумерки','Dusk',48],['Лагуна','Lagoon',-48],['Роза','Rose',105],['Графит','Graphite',0,.12],['Неон','Neon',0,1,neon],['Пиксели','Pixels',0,1,pixel]];
+export const THEMES=[['Море','Sea'],['Сумерки','Dusk',48],['Лагуна','Lagoon',-48],['Роза','Rose',105],['Графит','Graphite',0,.12],['Неон','Neon',0,1,neon],['Пиксели','Pixels',0,1,pixel],['Фэнтези','Fantasy',0,1,fantasy]];
 export const ACCENTS=[['Красный','Red','#ff2f55'],['Оранжевый','Orange','#f26a00'],['Розовый','Pink','#ec1e96'],['Зелёный','Green','#00995a'],['Фиолетовый','Violet','#7b3dff']];
 export const CLOCKS=[['24 часа','24 hours'],['12 часов','12 hours'],['Скрыть','Hidden']];
 export const view={theme:0,accent:0,tilt:50,clock:0};
