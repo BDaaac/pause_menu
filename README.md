@@ -1,52 +1,54 @@
 # PAUSE
 
-Меню паузы для Windows в духе японских RPG. Нажимаешь **Alt + Ё**, рабочий стол замирает и уходит под воду, а поверх открывается меню с настоящими данными компьютера.
+**English** | [Русский](README.ru.md)
 
-[![Демо PAUSE](docs/demo.webp)](docs/demo.mp4)
+A pause menu for Windows in the style of Japanese RPGs. Press <kbd>Alt</kbd> + <kbd>&#96;</kbd>: the desktop freezes and sinks under water, and a menu with real data from your computer opens on top of it.
 
-[Видео в Full HD](docs/demo.mp4). Рабочий стол, файлы и разговоры в демо вымышленные.
+[![PAUSE demo](docs/en/demo.webp)](docs/en/demo.mp4)
 
-## Разделы
+[Full HD video](docs/en/demo.mp4). The desktop, files and chats in the demo are made up.
 
-| Раздел | Что показывает | Что можно сделать |
+## Sections
+
+| Section | What it shows | What you can do |
 |---|---|---|
-| **STATUS** | Процессор, память, видеокарта, диск, батарея | Открыть диспетчер задач или нужные настройки |
-| **INVENTORY** | Последние файлы из «Загрузок» | Открыть, показать в папке, убрать в корзину |
-| **EQUIPMENT** | Звук, мышь, клавиатура, экран, геймпад и их заряд | Открыть настройки устройства |
-| **SKILLS** | Программы, закреплённые на панели задач | Запустить, перейти к окну, закрыть |
-| **PARTY** | Последние разговоры с Claude Code, Codex, Gemini и Qwen | Продолжить разговор, начать новый, открыть папку |
-| **MAP** | Открытые окна слоями | Перейти, свернуть, закрыть |
-| **SAVE** | Три слота с расстановкой окон | Сохранить окна и потом вернуть их на места |
-| **SYSTEM** | Громкость, яркость, звук, микрофон, сеть, язык | Менять прямо в меню |
-| **RETURN** | Где ты прервался и сколько длится пауза | Вернуться, заблокировать, усыпить |
+| **STATUS** | CPU, memory, GPU, storage, battery | Open Task Manager or the matching settings |
+| **INVENTORY** | The latest files in Downloads | Open, show in folder, move to the Recycle Bin |
+| **EQUIPMENT** | Sound, mouse, keyboard, screen, gamepad and their charge | Open the device settings |
+| **SKILLS** | Programs pinned to the taskbar | Start, switch to the window, close |
+| **PARTY** | Recent chats with Claude Code, Codex, Gemini and Qwen | Continue a chat, start a new one, open its folder |
+| **MAP** | Open windows as layers | Switch, minimize, close |
+| **SAVE** | Three slots for window layouts | Save your windows and put them back later |
+| **SYSTEM** | Volume, brightness, sound, microphone, network, language | Change them right in the menu |
+| **RETURN** | Where you stopped and how long the pause has lasted | Go back to work, lock, sleep |
 
 <table>
-<tr><td><img src="docs/status.jpg" alt="STATUS"></td><td><img src="docs/inventory.jpg" alt="INVENTORY"></td></tr>
-<tr><td><img src="docs/skills.jpg" alt="SKILLS"></td><td><img src="docs/party.jpg" alt="PARTY"></td></tr>
-<tr><td><img src="docs/map.jpg" alt="MAP"></td><td><img src="docs/save.jpg" alt="SAVE"></td></tr>
+<tr><td><img src="docs/en/status.jpg" alt="STATUS"></td><td><img src="docs/en/inventory.jpg" alt="INVENTORY"></td></tr>
+<tr><td><img src="docs/en/skills.jpg" alt="SKILLS"></td><td><img src="docs/en/party.jpg" alt="PARTY"></td></tr>
+<tr><td><img src="docs/en/map.jpg" alt="MAP"></td><td><img src="docs/en/save.jpg" alt="SAVE"></td></tr>
 </table>
 
-## Управление
+## Controls
 
-| | Клавиатура | Геймпад |
+| | Keyboard | Gamepad |
 |---|---|---|
-| Открыть и закрыть меню | Alt + Ё (клавиша под Esc) | закрыть: Start |
-| Двигаться | стрелки или WASD | крестовина, левый стик |
-| Выбрать / назад | Enter / Esc | A / B |
-| Другой раздел | Q и E | LB и RB |
-| Выйти из программы | Ctrl + Alt + Q | |
+| Open and close the menu | <kbd>Alt</kbd> + <kbd>&#96;</kbd> (the key under Esc on a US keyboard) | close: Start |
+| Move | arrows or WASD | D-pad, left stick |
+| Select / back | Enter / Esc | A / B |
+| Another section | Q and E | LB and RB |
+| Quit the program | Ctrl + Alt + Q | |
 
-Мышь тоже работает: наведение выбирает, щелчок открывает, правая кнопка возвращает назад. F3 показывает частоту кадров.
+The mouse works too: hover to select, click to open, right-click to go back. F3 shows the frame rate.
 
-Если Alt + Ё занято другой программой, PAUSE возьмёт Alt + Пробел, Ctrl + Alt + Пробел или Ctrl + Shift + Пробел и при запуске скажет, какое сочетание выбрала.
+If another program already uses <kbd>Alt</kbd> + <kbd>&#96;</kbd>, PAUSE takes Alt + Space, Ctrl + Alt + Space or Ctrl + Shift + Space and tells you at startup which one it chose.
 
-## Язык
+## Language
 
-Меню есть на русском и английском. При первом запуске PAUSE смотрит на язык Windows: с русским, белорусским и казахским откроется русское меню, с остальными английское. Переключить можно в разделе SYSTEM, последняя строка «Язык / Language». Выбор сохраняется.
+The menu is in English and Russian. On the first start PAUSE looks at the Windows language: Russian, Belarusian and Kazakh open the Russian menu, all others the English one. To switch, go to SYSTEM and use the last row, "Language". The choice is remembered.
 
-## Сборка
+## Build
 
-Нужны Windows 10 или 11, [Go 1.27.5](https://go.dev/dl/) или новее и WebView2 Runtime (в Windows 11 он уже есть).
+You need Windows 10 or 11, [Go 1.27.5](https://go.dev/dl/) or newer and the WebView2 Runtime (Windows 11 already has it).
 
 ```powershell
 cd app
@@ -54,35 +56,35 @@ $env:CGO_ENABLED = "0"
 go build -trimpath -ldflags "-H windowsgui" -o PAUSE.exe .
 ```
 
-Получится один файл `PAUSE.exe`, устанавливать его не нужно. Подписи у него нет, поэтому Windows или антивирус могут предупредить при первом запуске.
+The result is a single file, `PAUSE.exe`, with nothing to install. It is not signed, so Windows or your antivirus may warn you on the first start.
 
-## Запуск вместе с Windows
+## Start with Windows
 
-Нажми Win + R, введи `shell:startup` и создай в открывшейся папке ярлык на `PAUSE.exe`. В свойствах ярлыка допиши к полю «Объект» через пробел `-quiet`: тогда PAUSE запустится молча и покажет окно, только если что-то не получилось или сочетание Alt + Ё занято.
+Press Win + R, type `shell:startup` and create a shortcut to `PAUSE.exe` in the folder that opens. In the shortcut's properties, add a space and `-quiet` to the end of the "Target" field. PAUSE will then start silently and show a window only if something went wrong or the usual shortcut is taken.
 
-## Что происходит с данными
+## Your data
 
-- PAUSE сама ничего не отправляет в интернет. Меню открывается с локального адреса `127.0.0.1` со случайным ключом в пути.
-- Снимок экрана и картинки окон живут в памяти, пока меню открыто.
-- Для PARTY программа читает файлы разговоров в `.claude`, `.codex`, `.gemini` и `.qwen` в папке пользователя.
-- Слоты SAVE лежат в `.pause-menu` в папке пользователя: список окон и маленький снимок экрана для каждого слота. Там же в `settings.json` хранится выбранный язык. Удалишь папку, и слоты станут пустыми, а язык снова будет выбран по Windows.
+- PAUSE itself sends nothing to the internet. The menu opens from the local address `127.0.0.1` with a random key in the path.
+- The screenshot and the window pictures stay in memory while the menu is open.
+- For PARTY the program reads chat files in `.claude`, `.codex`, `.gemini` and `.qwen` in your user folder.
+- SAVE slots are kept in `.pause-menu` in your user folder: a list of windows and a small screenshot for each slot. The chosen language is stored there too, in `settings.json`. If you delete the folder, the slots become empty and the language follows Windows again.
 
-## Как устроено
+## How it works
 
-- `app/*.go`: окно, горячая клавиша, снимок экрана и данные Windows. Go без CGO, WebView2.
-- `app/web`: само меню. Вода, луна и окна нарисованы шейдерами в three.js, текст и плашки сделаны на HTML.
-- `app/lang_windows.go` и `app/web/lang.js`: язык. Русский и английский тексты записаны рядом, прямо там, где они нужны: `tr("Закрыть", "Close")` в Go и `L('Закрыть','Close')` в JavaScript. `go test` найдёт русский текст, у которого нет английской пары.
-- `app/test/run.cjs`: проверяет меню в браузере на выдуманных данных.
-- `app/test/demo.cjs`: записывает демо для этой страницы.
+- `app/*.go`: the window, the hotkey, the screenshot and the data from Windows. Go without CGO, WebView2.
+- `app/web`: the menu itself. Water, moon and windows are drawn by shaders in three.js, text and panels are HTML.
+- `app/lang_windows.go` and `app/web/lang.js`: the language. Russian and English texts sit side by side where they are used: `tr("Закрыть", "Close")` in Go and `L('Закрыть','Close')` in JavaScript. `go test` finds Russian text that has no English pair.
+- `app/test/run.cjs`: checks the menu in a browser on made-up data.
+- `app/test/demo.cjs`: records the demo for this page.
 
-Для тестов нужен [Playwright](https://playwright.dev/), для демо ещё и ffmpeg:
+The tests need [Playwright](https://playwright.dev/), the demo also needs ffmpeg. Without `PAUSE_LANG` both use the Russian menu:
 
 ```powershell
+$env:PAUSE_LANG = "en"
 node app/test/run.cjs 1280 720 out
-$env:PAUSE_LANG = "en"; node app/test/run.cjs 1280 720 out
 node app/test/demo.cjs out
 ```
 
-## Чужие части
+## Third-party parts
 
-[three.js](https://threejs.org/) под лицензией MIT, шрифты [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) под SIL Open Font License. Тексты лицензий лежат рядом с файлами в `app/web`.
+[three.js](https://threejs.org/) under the MIT license, [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) fonts under the SIL Open Font License. The license texts are next to the files in `app/web`.
