@@ -324,7 +324,7 @@ func view() viewT {
 }
 
 func changeView(what, v int) bool {
-	most := []int{5, 4, 100, 2} // the last theme, colour, tilt and clock in look.js
+	most := []int{6, 4, 100, 2} // the last theme, colour, tilt and clock in look.js
 	if what < 0 || what >= len(most) || v < 0 || v > most[what] {
 		return false
 	}

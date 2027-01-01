@@ -1,6 +1,6 @@
 // Live mode: real screenshot and windows, keyboard, mouse and gamepad.
 import {L} from './lang.js';
-import {hm,view as looks} from './look.js';
+import {hm,view as looks,wear,fonts} from './look.js';
 await import('./main.js');
 const {T,U,wm,sc,cam,ren,ui,M,S,menu,IT,its,capB,clock,mix,pr,cl,outX,io,back,setSlabs,TD,TR,cur}=X;
 const {screen,hide,ORDER,hint,mus,edit}=SCR;
@@ -25,6 +25,7 @@ let built=false,polled=0;
 function poll(p){if(p-polled<1000||!built)return;polled=p;const o=S0;load('load').then(x=>{if(S0===o&&st=='open'){SCR.live(x)}}).catch(()=>{})}
 
 /* key hints for keyboard or pad */
+X.hints=()=>{hints();tip=''};
 function hints(pad=hints.pad){hints.pad=pad;[...hint.querySelectorAll('b')].forEach((b,i)=>b.textContent=(pad?['A','B','LB RB']:['Enter','Esc','Q E'])[i]);
  const d=hint.style.display;hint.style.display='';let x=34;[...hint.children].forEach(e=>{e.style.left=x+'px';x+=e.offsetWidth+24});hint.style.width=x+24+'px';hint.style.left=1920-x-6+'px';tag.style.left=1920-x-18+'px';hint.style.display=d}
 
@@ -56,7 +57,7 @@ function drop(){planes.forEach(p=>{sc.remove(p.m);p.m.geometry.dispose();p.m.mat
 
 async function open(o){
  S0=o;m={cap:o.capMs};const t0=performance.now();drop();cancelAnimationFrame(raf);
- built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);hints();built=true}},data=load('data').then(x=>built||S0!==o?0:x);
+ built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);hints();built=true}},data=load('data').then(async x=>{if(x.view)wear(x.view,U);await fonts();return built||S0!==o?0:x});
  const s=await get('shot');if(!s||S0!==o)return;
  fit(s.w,s.h);shotTex=tex(s.b,s.w,s.h);U.shot.value=shotTex;U.live.value=1;
  const k=1080/s.h;

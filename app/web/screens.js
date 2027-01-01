@@ -3,7 +3,7 @@ import {L,lang,loc,pl} from './lang.js';
 import {init as calendar} from './calendar.js';
 import {init as notebook} from './notes.js';
 import {init as editor} from './edit.js';
-import {view,wear,hm,THEMES,ACCENTS,CLOCKS} from './look.js';
+import {view,wear,hm,face,fonts,THEMES,ACCENTS,CLOCKS} from './look.js';
 import {init as player} from './music.js';
 export function init(X){
 const {T,U,wm,sc,cam,ren,ui,el,TR,cur,M,S,sr,IT,info,mix,pr,cl,outX,back,render,setSlabs,B,TD,RED,NAVY,CY}=X;
@@ -21,7 +21,7 @@ const ago=t=>{const m=Math.max(0,Date.now()/6e4-t/60),was=L(' назад',' ago'
 
 /* ---------- pieces ---------- */
 const hint=el(ui,`left:1382px;top:1012px;height:46px;width:560px;background:${NAVY};clip-path:polygon(14px 0,100% 0,100% 100%,0 100%)`);ui.insertBefore(hint,TR);
-['A','B','LB RB'].forEach(k=>el(hint,'top:0;font-size:24px;line-height:46px;color:#fff',`<b style="font-family:'Sofia Sans Extra Condensed';font-size:28px;color:${NAVY};background:var(--paper);padding:0 9px;margin-right:9px">${k}</b><span></span>`,'a sm')); // live.js places them
+['A','B','LB RB'].forEach(k=>el(hint,'top:0;font-size:24px;line-height:46px;color:#fff',`<b style="font-family:var(--ui);font-size:28px;color:${NAVY};background:var(--paper);padding:0 9px;margin-right:9px">${k}</b><span></span>`,'a sm')); // live.js places them
 const words=()=>{X.words();[L('Выбрать','Select'),L('Назад','Back'),L('Раздел','Section')].forEach((w,i)=>hint.children[i].lastChild.textContent=w)};
 const mk=(id,g)=>{const e=el(ui,'','','scr');ui.insertBefore(e,hint);return D[id]={e,an:[],g,up:null}};
 // add element with entrance: from offset (x,y), final rotation r, delay d
@@ -119,7 +119,7 @@ function memoCard(p,on,c,w0,h0){const l=on?34:26,pc=c.kind=='pic',n=c.len,w=w0-l
  return(pc?`${c.w}×${c.h} · `:c.kind=='text'?pl(n,'знак','знака','знаков','letter')+' · ':'')+day(c.time)+(c.from?' · '+E(c.from):'')}
 const turn=k=>{kind=(k+6)%6;build('inventory');N.inventory.st=fresh(N.inventory)};
 Z.inventory=()=>{const s=mk('inventory',{dep:.12,moon:[.9,.95,-1]}),all=(d.files||[]).map((f,i)=>({...f,i,out:binned.has(i)})),sh=(d.shelf||[]).map((f,i)=>({...f,i,lost:f.gone})),me=d.clips||[],memo_=kind==MEMO,fl=(memo_?me:kind==SHELF?sh:all.filter(KINDS[kind][1])).slice(0,memo_?24:18),n=fl.length;
- put(s,null,'left:70px;top:112px;font-size:270px;letter-spacing:-.03em',['SHELF','MEMO'][kind-SHELF]||'INVENTORY',{x:-1300,r:-6});
+ put(s,null,'left:70px;top:112px;font-size:calc(270px*var(--title,1));letter-spacing:-.03em',['SHELF','MEMO'][kind-SHELF]||'INVENTORY',{x:-1300,r:-6});
  const nw=all.filter(f=>Date.now()/1e3-f.time<86400).length;IT[ORDER.indexOf('inventory')][2]=nw?pl(nw,'новый файл','новых файла','новых файлов','new file')+L(' за сутки',' in 24 hours'):pl(all.length,'файл','файла','файлов','file')+L(' в загрузках',' in Downloads');
  const b=box(s,'left:1050px;top:205px;z-index:6',{x:900,r:-6,d:.1}),tabs=(y,z,list)=>list.reduce((x,[l,c,k,on])=>{const e=el(b,`left:${x}px;top:${y}px;pointer-events:auto;cursor:pointer;font-size:${z}px;line-height:1.3;padding:0 20px 2px 18px;${on?`background:var(--paper);color:${NAVY};clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)`:`color:${PALE}`}`,`${l} <span style="opacity:.65">${c}</span>`);e.addEventListener('click',()=>turn(k));return x+e.offsetWidth+4},0);
  tabs(-34,58,[[L('Загрузки','Downloads'),all.length,0,kind<SHELF],[L('Полка','Shelf'),sh.length,SHELF,kind==SHELF],['MEMO',me.length,MEMO,memo_]]);
@@ -192,7 +192,7 @@ Z.skills=()=>{const s=mk('skills',{dep:.05,moon:[.1,.8,-1]}),sk=d.apps||[],n=sk.
 /* PARTY: AI assistants, light, one voice speaks */
 const wave=(r,n,seed,c)=>{let o='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=.16+.5*Math.pow(Math.abs(Math.sin(a*seed+1)*Math.cos(a*(seed+2))),.8);const x=Math.cos(a),y=Math.sin(a);o+=`<line x1="${x*r*.56}" y1="${y*r*.56}" x2="${x*r*(.6+k*.6)}" y2="${y*r*(.6+k*.6)}" stroke="${c}" stroke-width="${r*.045}"/>`}return `<svg viewBox="${-r} ${-r} ${2*r} ${2*r}" width="${2*r}" height="${2*r}"><circle r="${r*.46}" fill="${c}"/>${o}</svg>`};
 Z.party=()=>{const s=mk('party',{light:1,moon:[.2,.6,-1]}),P=d.agents||[],n=P.length,live=a=>Date.now()/1e3-a.time<120;IT[ORDER.indexOf('party')][2]=n?`${P[0].name}, ${live(P[0])?L('сейчас работает','working now'):ago(P[0].time)}`:L('Пока никого','Nobody yet');
- put(s,null,'left:1225px;top:135px;font-size:320px;letter-spacing:-.03em;color:'+BL,'PARTY',{x:1200,r:-7});
+ put(s,null,'left:1225px;top:135px;font-size:calc(320px*var(--title,1));letter-spacing:-.03em;color:'+BL,'PARTY',{x:1200,r:-7});
  if(!n){empty(s,'left:130px;top:560px',L('Пока никого','Nobody yet'),L('Разговоры с Claude Code, Codex, Gemini и Qwen появятся здесь','Chats with Claude Code, Codex, Gemini and Qwen will appear here'));return reg('party',{})}
  const seed=a=>({Claude:3,Codex:2,Gemini:4,Qwen:5})[a.name]||3;
  const em=put(s,null,'left:560px;top:150px;width:760px;height:760px;transform-origin:50% 50%','',{y:900,d:.05});
@@ -253,7 +253,7 @@ const mixers=()=>(d.mix||[]).map((m,i)=>({...m,i})).filter((m,i)=>i<(m.live?8:4)
 // kinds: 0 a slider, 1 a switch, 2 leads to the settings, 3 one of `list` (pick applies it), 4 the key of the menu, 5 updates
 // two pages: what sounds and shines, and the menu itself
 let page=0;const PAGES=[['Звук и экран','Sound and screen'],['Меню','Menu']];
-const looks=(i,v)=>{wear({[['theme','accent','tilt','clock'][i]]:v},U);d.view={...view};return ask('view',i,v)};
+const looks=(i,v)=>{const was=face();wear({[['theme','accent','tilt','clock'][i]]:v},U);d.view={...view};if(face()!=was)fonts().then(()=>{if(view.theme==v){SCR.relang(d);X.hints?.()}});return ask('view',i,v)};
 const sysRows=()=>{const s=d.sound||{},m=d.mic||{},u=d.upd||{},no=v=>v<0?L('нет','none'):v,sw=v=>v<0?L('нет','none'):v?L('вкл','on'):L('выкл','off'),one=(key,name,i,list)=>({key,name,v:100,kind:3,at:view[key],list,text:()=>L(...list[view[key]]),pick:n=>looks(i,n)});return page?[
  one('theme',L('Тема','Theme'),0,THEMES.map(x=>x.slice(0,2))),one('accent',L('Цвет','Colour'),1,ACCENTS.map(x=>x.slice(0,2))),
  {key:'tilt',name:L('Наклон за мышью','Tilt with the mouse'),v:view.tilt,text:v=>v||L('выкл','off'),kind:0,run:v=>looks(2,v)},

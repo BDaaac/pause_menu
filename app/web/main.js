@@ -103,7 +103,7 @@ const wm=wins.map(o=>{const x=new T.CanvasTexture(o.c);x.anisotropy=8;x.generate
  const m=new T.Mesh(new T.PlaneGeometry(o.w,o.h),new T.ShaderMaterial({defines:{SCENE:0},transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...U,x:{value:x},fog:{value:0},bl:{value:0},op:{value:1},uw:{value:0},rc:{value:new T.Vector4(0,0,1,1)}},vertexShader:VS,
  fragmentShader:COM+`uniform sampler2D x;uniform float fog,bl,op,uw;uniform vec4 rc;varying vec2 v;void main(){vec4 a=texture2D(x,rc.xy+v*rc.zw,bl);vec2 u=gl_FragCoord.xy/res;if(a.a<.01||(uw>.5&&surf(u)<=u.y))discard;vec3 c=a.rgb;float l=dot(c,vec3(.3,.6,.1));
  vec3 ic=mix(vec3(.03,.1,.32),vec3(.72,.94,1.),l);c=mix(c,hue*ic,frz);
- float d=surf(u)-u.y;vec3 wc=mix(vec3(.01,.07,.34),vec3(.55,.93,1.),pow(l,1.15));wc+=caus(v*vec2(2.6,1.8)+fog)*.45*vec3(.4,.85,1.);wc*=mix(.75,1.12,u.y);
+ float d=surf(u)-u.y;${each(s=>s.scene.includes(s.id+'_uv(')?`a.rgb=mix(a.rgb,textureLod(x,rc.xy+${s.id}_uv(v,rc.zw*vec2(textureSize(x,0)))*rc.zw,2.).rgb,step(0.,d));l=dot(a.rgb,vec3(.3,.6,.1));`:'')}vec3 wc=mix(vec3(.01,.07,.34),vec3(.55,.93,1.),pow(l,1.15));wc+=caus(v*vec2(2.6,1.8)+fog)*.45*vec3(.4,.85,1.);wc*=mix(.75,1.12,u.y);
  vec2 e=min(v,1.-v);wc+=smoothstep(.012,.0,min(e.x,e.y))*vec3(.3,.6,.7);
  wc=max(hue*mix(wc,vec3(.01,.22,.62),fog),0.);${each(s=>`wc=${s.id}_glass(a.rgb,l,v,fog);`)}c=mix(c,wc,smoothstep(0.,.03,d));gl_FragColor=vec4(c,a.a*op);}`}));sc.add(m);return m});
 
@@ -127,12 +127,12 @@ const clock=el(M,'left:1390px;top:70px;transform-origin:100% 0');
 el(clock,`left:0;top:0;font-size:230px;letter-spacing:-.03em;color:${NAVY};font-variant-numeric:tabular-nums`,'23:47');
 
 /* status */
-const S=scr();const sT=el(S,'left:-24px;top:770px;font-size:405px;letter-spacing:-.04em;color:#fff;transform-origin:0 50%','STATUS');
+const S=scr();const sT=el(S,'left:-24px;top:770px;font-size:calc(405px*var(--title,1));letter-spacing:-.04em;color:#fff;transform-origin:0 50%','STATUS');
 const sl=el(S,'left:110px;top:120px;transform-origin:0 0');
 const sHost=el(sl,`left:0;top:0;font-size:92px;color:${NAVY}`,'WINDOWS');el(sl,`left:-4px;top:112px;font-size:120px;color:${NAVY}`,'LV');const sLv=el(sl,`left:112px;top:92px;font-size:400px;letter-spacing:-.04em;color:${NAVY}`),
  sUp=el(sl,`left:-26px;top:442px;font-size:46px;line-height:1.25;color:#fff;background:${NAVY};padding:0 30px 2px 24px;clip-path:polygon(12px 0,100% 0,calc(100% - 14px) 100%,0 100%)`);
 const put=(e,h)=>{if(e.html!=h)e.innerHTML=e.html=h};
-const info=(host,lv,up)=>{if(sHost.html!=host){put(sHost,host);sHost.style.transform='';const w=sHost.offsetWidth;if(w>560)sHost.style.transform=`scale(${560/w})`}put(sLv,String(lv));put(sUp,up)};
+const info=(host,lv,up)=>{if(sHost.html!=host||sHost.face!=look.face()){sHost.face=look.face();put(sHost,host);sHost.style.transform='';const w=sHost.offsetWidth;if(w>560)sHost.style.transform=`scale(${560/w})`}put(sLv,String(lv));put(sUp,up)};
 const sr=['CPU','MEMORY','GPU','STORAGE','BATTERY'].map((n,i)=>{const g=el(S,`left:${1010-i*34}px;top:${96+i*180}px;width:800px;height:150px`);
  el(g,`left:0;top:20px;font-size:88px;color:${NAVY}`,n);const de=el(g,'left:2px;top:101px;font-size:28px;color:var(--h0b3f9c);max-width:290px;overflow:hidden;text-overflow:ellipsis','','a sm');
  const num=el(g,'right:0;top:0;font-size:168px;letter-spacing:-.03em;font-variant-numeric:tabular-nums');
