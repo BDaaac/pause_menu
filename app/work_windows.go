@@ -201,7 +201,7 @@ func agents() []agentT {
 		}
 		a.Dir = filepath.Base(a.cwd)
 		if a.cwd == h {
-			a.Dir = "домашняя папка"
+			a.Dir = tr("домашняя папка", "home folder")
 		}
 		out = append(out, a)
 	}
@@ -334,7 +334,7 @@ func (a agentT) run(i int) string {
 	switch i {
 	case 0:
 		if !reID.MatchString(a.id) {
-			return "Не нашёл, какой разговор продолжить"
+			return tr("Не нашёл, какой разговор продолжить", "Could not find the chat to continue")
 		}
 		afterHide(func() { go start("", wtPath(), `-d "`+dir+`" cmd /k `+a.cmd+a.id, "") })
 	case 1:
@@ -360,18 +360,18 @@ func loadDesks() (d [slots]*savedDesk) {
 
 func saveDesk(i int, ws []topWin, s *img) string {
 	if len(ws) == 0 {
-		return "Нет открытых окон"
+		return tr("Нет открытых окон", "No windows are open")
 	}
 	all := loadDesks()
 	d := snapshotDesk(ws)
 	all[i] = &d
 	b, _ := json.MarshalIndent(all, "", " ")
 	if os.MkdirAll(storeDir(), 0o700) != nil {
-		return "Не удалось создать папку для сохранений"
+		return tr("Не удалось создать папку для сохранений", "Could not create the folder for saves")
 	}
 	tmp := filepath.Join(storeDir(), "desks.tmp")
 	if os.WriteFile(tmp, b, 0o600) != nil || os.Rename(tmp, filepath.Join(storeDir(), "desks.json")) != nil {
-		return "Не удалось сохранить"
+		return tr("Не удалось сохранить", "Could not save")
 	}
 	if s != nil {
 		var o bytes.Buffer

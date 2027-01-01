@@ -1,4 +1,5 @@
 // The nine sections. SCR.build(data) draws them from what Windows reported; `reg` says what can be selected in each.
+import {L,lang,loc,pl} from './lang.js';
 export function init(X){
 const {T,U,wm,sc,cam,ren,ui,el,TR,cur,M,S,sr,IT,info,mix,pr,cl,outX,back,render,setSlabs,B,TD,RED,NAVY,CY}=X;
 const D={},N={},BL='#0a49c4',PALE='#cdf4ff',INK='#0b3f9c',ICE='#a8e6ff';
@@ -7,16 +8,16 @@ let d={};
 /* ---------- words ---------- */
 // every text from the computer (file names, window titles) goes through E: it must never act as markup
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return n+' '+(x==1&&y!=11?a:x>1&&x<5&&(y<12||y>14)?b:c)};
-const num=(v,k=1)=>(v<10?+v.toFixed(k):Math.round(v)).toLocaleString('ru');
-const size=b=>b<1e3?b+' Б':b<1e6?num(b/1024,0)+' КБ':b<1.05e9?num(b/1048576)+' МБ':num(b/1073741824)+' ГБ';
-const memo=g=>g<.95?[Math.max(1,Math.round(g*1024)),'МБ']:[num(g),'ГБ'];
-const day=t=>{const x=new Date(t*1e3),n=new Date,h=x.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}),k=Math.round((new Date(n.toDateString())-new Date(x.toDateString()))/864e5);return k==0?h:k==1?'вчера':x.toLocaleDateString('ru',{day:'numeric',month:'short',...(x.getFullYear()!=n.getFullYear()?{year:'numeric'}:{})}).replace('.','')};
-const ago=t=>{const m=Math.max(0,Date.now()/6e4-t/60);return m<2?'только что':m<60?pl(Math.floor(m),'минуту','минуты','минут')+' назад':m<1440?pl(Math.floor(m/60),'час','часа','часов')+' назад':m<43200?pl(Math.floor(m/1440),'день','дня','дней')+' назад':day(t)};
+const num=(v,k=1)=>(v<10?+v.toFixed(k):Math.round(v)).toLocaleString(loc());
+const size=b=>b<1e3?b+L(' Б',' B'):b<1e6?num(b/1024,0)+L(' КБ',' KB'):b<1.05e9?num(b/1048576)+L(' МБ',' MB'):num(b/1073741824)+L(' ГБ',' GB');
+const memo=g=>g<.95?[Math.max(1,Math.round(g*1024)),L('МБ','MB')]:[num(g),L('ГБ','GB')];
+const day=t=>{const x=new Date(t*1e3),n=new Date,h=x.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}),k=Math.round((new Date(n.toDateString())-new Date(x.toDateString()))/864e5);return k==0?h:k==1?L('вчера','yesterday'):x.toLocaleDateString(loc(),{day:'numeric',month:'short',...(x.getFullYear()!=n.getFullYear()?{year:'numeric'}:{})}).replace('.','')};
+const ago=t=>{const m=Math.max(0,Date.now()/6e4-t/60),was=L(' назад',' ago');return m<2?L('только что','just now'):m<60?pl(Math.floor(m),'минуту','минуты','минут','minute')+was:m<1440?pl(Math.floor(m/60),'час','часа','часов','hour')+was:m<43200?pl(Math.floor(m/1440),'день','дня','дней','day')+was:day(t)};
 
 /* ---------- pieces ---------- */
 const hint=el(ui,`left:1382px;top:1012px;height:46px;width:560px;background:${NAVY};clip-path:polygon(14px 0,100% 0,100% 100%,0 100%)`);ui.insertBefore(hint,TR);
-let hx=34;[['A','Выбрать'],['B','Назад'],['LB RB','Раздел']].forEach(([k,n])=>{const e=el(hint,`left:${hx}px;top:0;font-size:24px;line-height:46px;color:#fff`,`<b style="font-family:'Sofia Sans Extra Condensed';font-size:28px;color:${NAVY};background:#fff;padding:0 9px;margin-right:9px">${k}</b>${n}`,'a sm');hx+=e.offsetWidth+24});
+['A','B','LB RB'].forEach(k=>el(hint,'top:0;font-size:24px;line-height:46px;color:#fff',`<b style="font-family:'Sofia Sans Extra Condensed';font-size:28px;color:${NAVY};background:#fff;padding:0 9px;margin-right:9px">${k}</b><span></span>`,'a sm')); // live.js places them
+const words=()=>{X.words();[L('Выбрать','Select'),L('Назад','Back'),L('Раздел','Section')].forEach((w,i)=>hint.children[i].lastChild.textContent=w)};
 const mk=(id,g)=>{const e=el(ui,'','','scr');ui.insertBefore(e,hint);return D[id]={e,an:[],g,up:null}};
 // add element with entrance: from offset (x,y), final rotation r, delay d
 const put=(s,p,css,html,o={},cls)=>{const e=el(p||s.e,css,html,cls);s.an.push({e,x:0,y:0,r:0,d:0,...o});return e};
@@ -77,31 +78,31 @@ const hear=(e,...a)=>{e.style.pointerEvents='auto';e.style.cursor='pointer';e.ad
 const hearAll=id=>{const o=N[id],seen=new Set;(o.items||[]).forEach((it,i)=>{const e=it.g||it.h;if(e.heard)return;e.heard=1;hear(e,id,'item',i)});for(let k=0;k<Math.max(1,o.n);k++)o.acts(k).forEach((x,i)=>{if(!seen.has(x))hear(x.e,id,'act',i);seen.add(x)})};
 
 /* ---------- the sections ---------- */
-const TIP={status:'Enter откроет диспетчер задач или настройки',inventory:'↑ вид файлов   ↓ другие действия',equipment:'Enter откроет настройки устройства',skills:'↓ другие действия',party:'→ другие действия',map:'→ другие действия',save:'→ другие действия',system:'← → меняют значение',return:'← → выбирают'};
+const TIP={status:['Enter откроет диспетчер задач или настройки','Enter opens Task Manager or settings'],inventory:['↑ вид файлов   ↓ другие действия','↑ file type   ↓ more actions'],equipment:['Enter откроет настройки устройства','Enter opens the device settings'],skills:['↓ другие действия','↓ more actions'],party:['→ другие действия','→ more actions'],map:['→ другие действия','→ more actions'],save:['→ другие действия','→ more actions'],system:['← → меняют значение','← → change the value'],return:['← → выбирают','← → choose']};
 const Z={};
 
 /* STATUS: drawn in main.js, here are the selection and the values */
 sr.forEach(({g})=>{const w=zero(g);slab(w,-44,-6,892,160,'#fff',1);g.prepend(w);g.sl=w});
-function stats(l){if(!l)return;const hm=s=>s<3600?Math.round(s/60)+' мин':Math.floor(s/3600)+' ч '+Math.round(s%3600/60)+' мин',mem=l.memAll?Math.round(100*l.mem/l.memAll):0,dk=l.disk?Math.round(100*(1-l.free/l.disk)):0;
- [[l.ready?l.cpu:-1,l.ready&&l.cpuTop?`${l.cpuTop} ${l.cpuTopV}%`:pl(l.threads||0,'поток','потока','потоков'),80],[mem,`${num(l.mem||0)} из ${num(l.memAll||0)} ГБ`,90],[l.gpu,'без учёта меню',90],[dk,`свободно ${num(l.free||0)} ГБ`,90],[l.bat,l.bat<0?'нет батареи':l.ac?(l.bat>99?'заряжена':'от сети'):l.left>0?'ещё '+hm(l.left):'от батареи',-20]].forEach(([v,t,hot],i)=>sr[i].set(v,E(t),hot<0?v>=0&&v<=-hot&&!l.ac:v>hot));
- const h=Math.floor((l.up||0)/3600),dd=Math.floor(h/24);info(E(d.host||'WINDOWS'),dd,(dd?pl(dd,'день','дня','дней'):pl(h,'час','часа','часов'))+' без перезагрузки');
+function stats(l){if(!l)return;const hm=s=>s<3600?Math.round(s/60)+L(' мин',' min'):Math.floor(s/3600)+L(' ч ',' h ')+Math.round(s%3600/60)+L(' мин',' min'),mem=l.memAll?Math.round(100*l.mem/l.memAll):0,dk=l.disk?Math.round(100*(1-l.free/l.disk)):0;
+ [[l.ready?l.cpu:-1,l.ready&&l.cpuTop?`${l.cpuTop} ${l.cpuTopV}%`:pl(l.threads||0,'поток','потока','потоков','thread'),80],[mem,L(`${num(l.mem||0)} из ${num(l.memAll||0)} ГБ`,`${num(l.mem||0)} of ${num(l.memAll||0)} GB`),90],[l.gpu,L('без учёта меню','without this menu'),90],[dk,L(`свободно ${num(l.free||0)} ГБ`,`${num(l.free||0)} GB free`),90],[l.bat,l.bat<0?L('нет батареи','no battery'):l.ac?(l.bat>99?L('заряжена','charged'):L('от сети','plugged in')):l.left>0?L(`ещё ${hm(l.left)}`,`${hm(l.left)} left`):L('от батареи','on battery'),-20]].forEach(([v,t,hot],i)=>sr[i].set(v,E(t),hot<0?v>=0&&v<=-hot&&!l.ac:v>hot));
+ const h=Math.floor((l.up||0)/3600),dd=Math.floor(h/24);info(E(d.host||'WINDOWS'),dd,(dd?pl(dd,'день','дня','дней','day'):pl(h,'час','часа','часов','hour'))+L(' без перезагрузки',' since restart'));
  IT[ORDER.indexOf('status')][2]=`${l.ready?`CPU ${l.cpu}% · `:''}RAM ${mem}%`}
 Z.status=()=>{stats(d.load);reg('status',{n:sr.length,items:sr.map(({g})=>({h:g})),place(i,v,n){const g=sr[i].g;g.style.translate=`${-26*n}px 0`;g.sl.style.transform=`scaleX(${n})`;show(g.sl,n>.01)},press:i=>ask('status',i)})};
 
 /* INVENTORY: a hand of cards with the newest downloads */
-let kind=0;const KINDS=[['Все',()=>1],['Документы',f=>f.kind=='doc'],['Картинки',f=>f.kind=='pic'],['Архивы',f=>f.kind=='zip']];
+let kind=0;const KINDS=[[['Все','All'],()=>1],[['Документы','Documents'],f=>f.kind=='doc'],[['Картинки','Pictures'],f=>f.kind=='pic'],[['Архивы','Archives'],f=>f.kind=='zip']];
 Z.inventory=()=>{const s=mk('inventory',{dep:.12,moon:[.9,.95,-1]}),all=(d.files||[]).map((f,i)=>({...f,i})),fl=all.filter(KINDS[kind][1]).slice(0,18),n=fl.length;
  put(s,null,'left:70px;top:112px;font-size:270px;letter-spacing:-.03em','INVENTORY',{x:-1300,r:-6});
- const nw=all.filter(f=>Date.now()/1e3-f.time<86400).length;IT[ORDER.indexOf('inventory')][2]=nw?pl(nw,'новый файл','новых файла','новых файлов')+' за сутки':pl(all.length,'файл','файла','файлов')+' в загрузках';
+ const nw=all.filter(f=>Date.now()/1e3-f.time<86400).length;IT[ORDER.indexOf('inventory')][2]=nw?pl(nw,'новый файл','новых файла','новых файлов','new file')+L(' за сутки',' in 24 hours'):pl(all.length,'файл','файла','файлов','file')+L(' в загрузках',' in Downloads');
  const b=box(s,'left:1050px;top:205px',{x:900,r:-6,d:.1}),turn=k=>{kind=(k+4)%4;build('inventory');N.inventory.st=fresh(N.inventory)};
- KINDS.reduce((x,[l,f],k)=>{const e=el(b,`left:${x}px;top:0;pointer-events:auto;cursor:pointer;font-size:40px;line-height:1.3;padding:0 20px 2px 18px;${k==kind?`background:#fff;color:${NAVY};clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)`:`color:${PALE}`}`,`${l} <span style="opacity:.65">${all.filter(f).length}</span>`);e.addEventListener('click',()=>turn(k));return x+e.offsetWidth+4},0);
- if(!n){empty(s,'left:130px;top:560px','Здесь пусто',kind?'Таких файлов в загрузках нет':'В папке «Загрузки» нет файлов');return reg('inventory',{axis:'x',up:()=>turn(kind+1)})}
+ KINDS.reduce((x,[l,f],k)=>{const e=el(b,`left:${x}px;top:0;pointer-events:auto;cursor:pointer;font-size:40px;line-height:1.3;padding:0 20px 2px 18px;${k==kind?`background:#fff;color:${NAVY};clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)`:`color:${PALE}`}`,`${L(...l)} <span style="opacity:.65">${all.filter(f).length}</span>`);e.addEventListener('click',()=>turn(k));return x+e.offsetWidth+4},0);
+ if(!n){empty(s,'left:130px;top:560px',L('Здесь пусто','Nothing here'),kind?L('Таких файлов в загрузках нет','Downloads has no files of this type'):L('В папке «Загрузки» нет файлов','The Downloads folder is empty'));return reg('inventory',{axis:'x',up:()=>turn(kind+1)})}
  const cards=rows(s,n,i=>({y:900,d:.12+Math.min(i,6)*.05}),(i,p,on)=>{const f=fl[i],w0=on?370:285,h0=on?470:350;slab(p,0,0,w0,h0,on?'#fff':[BL,'#1560e0','#0b3fb8','#1560e0',BL,'#083aa0'][i%6],on,18);
   fit(el(p,`left:${on?30:24}px;top:${on?46:36}px;font-size:${on?230:165}px;letter-spacing:-.03em;color:${on?NAVY:'#fff'}`,E((f.ext||'?').toUpperCase().slice(0,6))),w0-50);
   const z=on?52:40,e=lines(p,`left:${on?34:26}px;top:0;font-size:${z}px;line-height:${z*.92}px;padding-bottom:4px;color:${on?NAVY:PALE}`,w0-60,2,E(f.name));e.style.top=h0-(on?92:68)-e.offsetHeight+'px';
   el(p,`left:${on?34:26}px;top:${h0-(on?84:62)}px;font-size:${on?28:22}px;color:${on?INK:ICE}`,size(f.size)+' · '+day(f.time),'a sm')});
- const bar=box(s,'left:120px;top:985px',{x:-900,r:-6,d:.4}),sets=fl.map((f,i)=>{const p=zero(bar),exe=/^(exe|msi|bat|cmd|ps1|vbs|js|scr|reg|lnk)$/.test(f.ext),o=['Открыть',()=>ask('file',f.i,0)],w=['Показать в папке',()=>ask('file',f.i,1)];
-  return{p,acts:row(p,[...(exe?[w,o]:[o,w]),['В корзину',sure('Нажми ещё раз, и файл уйдёт в корзину',async()=>{const r=await ask('file',f.i,2);if(/^В корзине/.test(r))f.gone=1;return r})]])}});
+ const bar=box(s,'left:120px;top:985px',{x:-900,r:-6,d:.4}),sets=fl.map((f,i)=>{const p=zero(bar),exe=/^(exe|msi|bat|cmd|ps1|vbs|js|scr|reg|lnk)$/.test(f.ext),o=[L('Открыть','Open'),()=>ask('file',f.i,0)],w=[L('Показать в папке','Show in folder'),()=>ask('file',f.i,1)];
+  return{p,acts:row(p,[...(exe?[w,o]:[o,w]),[L('В корзину','Delete'),sure(L('Нажми ещё раз, и файл уйдёт в корзину','Press again to move the file to the Recycle Bin'),async()=>{const r=await X.raw('file',f.i,2);if(r.ok)f.gone=1;return r.note})]])}});
  reg('inventory',{n,axis:'x',actAxis:'x',items:cards,lift:1,direct:1,up:()=>turn(kind+1),acts:i=>sets[i].acts,
   place(i,v,k){const f=cl(v-4,0,Math.max(0,n-6)),j=i-f;return{x:40+stack(i,v,400,305)-305*f-70*cl((v-2)/3),y:530-31*j-73*k,r:mix([-9,-3,-5,-8,-4,-9][i%6],-6,k),so:.85,op:(fl[i].gone?.25:1)*cl(1.4-Math.max(-j,j-6))}},
   frame(v,q){sets.forEach((x,i)=>show(x.p,i==q.sel))}})};
@@ -120,17 +121,17 @@ const ART={
  screen:{r:-6,x:1200,y:320,s:svg('<path d="M64 130h712q24 0 24 24v402q0 24-24 24H64q-24 0-24-24V154q0-24 24-24z"/><path d="M362 580h116l22 92h-160z"/><rect x="250" y="662" width="340" height="36" rx="10"/>',`<rect x="72" y="162" width="696" height="386" fill="${NAVY}"/><path d="M72 548l250-386h120L192 548z" fill="${BL}"/>`)},
  pad:{r:-6,x:1350,y:712,k:.7,s:svg(`<path d="${PAD}"/>`,DOTS)},
  nopad:{r:-6,x:1350,y:712,k:.7,s:`<svg viewBox="0 0 840 840" width="840" height="840"><path d="${PAD}" fill="#0a49c455" stroke="#fff" stroke-width="14" stroke-dasharray="46 26"/>${DOTS}</svg>`}};
-function gear(x){const u=v=>`<span style="font-size:.5em">${v}</span>`,bus={usb:'USB',bt:'Bluetooth',in:'встроено'}[x.bus]||'нет',bat=x.bat>=0&&x.kind!='screen'?x.bat:-1,low=bat>=0&&bat<20,nm=E(x.name||''),ch=v=>bat>=0?[bat+'%',bat+u('%'),low?'пора зарядить':'заряд']:[bus,x.bus=='bt'?'BT':x.bus=='usb'?'USB':'',v];
- if(x.kind=='sound'){const m=(x.name||'').match(/^(.*?)\s*\((.*)\)$/),n=m?m[1]:x.name||'Нет звука',hp=/науш|гарнит|head|bud|ear|phone/i.test(n),v=d.sound||{};return{slot:'Звук',name:E(n),art:hp?'phones':'speaker',val:bat>=0?bat+'%':v.mute?'тихо':(v.vol??0)+'%',big:bat>=0?bat+u('%'):v.mute?'ТИХО':(v.vol??0)+u('%'),sub:(bat>=0?'заряд':'громкость')+(m?', '+E(m[2]):''),low}}
- if(x.kind=='mouse'){const [val,big,sub]=ch(x.bus=='in'?'часть ноутбука':'мышь подключена');return x.bus=='in'?{slot:'Правая рука',name:'Тачпад',art:'touch',val,big:'',sub}:{slot:'Правая рука',name:nm||'Мышь',art:'mouse',val,big,sub,low}}
- if(x.kind=='keyboard'){const [val,big,sub]=ch(x.bus=='in'?'часть ноутбука':'клавиатура подключена');return{slot:'Левая рука',name:x.bus=='in'?'Клавиатура':nm||'Клавиатура',art:'keyboard',val,big,sub,low}}
- if(x.kind=='screen')return{slot:'Глаза',name:x.bus=='in'?'Экран ноутбука':x.count>1?'Экраны: '+x.count:'Монитор',art:'screen',val:x.hz+' Гц',big:x.hz+u(' Гц'),sub:x.size};
- if(!x.bus)return{slot:'Запас',name:'Геймпад',art:'nopad',val:'нет',big:'ПУСТО',sub:'геймпад не подключён'};
- const [val,big,sub]=ch('геймпад подключён');return{slot:'Запас',name:nm||'Геймпад',art:'pad',val,big,sub,low}}
+function gear(x){const u=v=>`<span style="font-size:.5em">${v}</span>`,bus={usb:'USB',bt:'Bluetooth',in:L('встроено','built in')}[x.bus]||L('нет','none'),bat=x.bat>=0&&x.kind!='screen'?x.bat:-1,low=bat>=0&&bat<20,nm=E(x.name||''),ch=v=>bat>=0?[bat+'%',bat+u('%'),low?L('пора зарядить','charge it soon'):L('заряд','battery')]:[bus,x.bus=='bt'?'BT':x.bus=='usb'?'USB':'',v];
+ if(x.kind=='sound'){const m=(x.name||'').match(/^(.*?)\s*\((.*)\)$/),n=m?m[1]:x.name||L('Нет звука','No sound'),hp=/науш|гарнит|head|bud|ear|phone/i.test(n),v=d.sound||{};return{slot:L('Звук','Sound'),name:E(n),art:hp?'phones':'speaker',val:bat>=0?bat+'%':v.mute?L('тихо','muted'):(v.vol??0)+'%',big:bat>=0?bat+u('%'):v.mute?L('ТИХО','MUTED'):(v.vol??0)+u('%'),sub:(bat>=0?L('заряд','battery'):L('громкость','volume'))+(m?', '+E(m[2]):''),low}}
+ if(x.kind=='mouse'){const [val,big,sub]=ch(x.bus=='in'?L('часть ноутбука','part of the laptop'):L('мышь подключена','mouse connected'));return x.bus=='in'?{slot:L('Правая рука','Right hand'),name:L('Тачпад','Touchpad'),art:'touch',val,big:'',sub}:{slot:L('Правая рука','Right hand'),name:nm||L('Мышь','Mouse'),art:'mouse',val,big,sub,low}}
+ if(x.kind=='keyboard'){const [val,big,sub]=ch(x.bus=='in'?L('часть ноутбука','part of the laptop'):L('клавиатура подключена','keyboard connected'));return{slot:L('Левая рука','Left hand'),name:x.bus!='in'&&nm||L('Клавиатура','Keyboard'),art:'keyboard',val,big,sub,low}}
+ if(x.kind=='screen')return{slot:L('Глаза','Eyes'),name:x.bus=='in'?L('Экран ноутбука','Laptop screen'):x.count>1?L('Экраны: ','Screens: ')+x.count:L('Монитор','Monitor'),art:'screen',val:x.hz+L(' Гц',' Hz'),big:x.hz+u(L(' Гц',' Hz')),sub:x.size};
+ if(!x.bus)return{slot:L('Запас','Spare'),name:L('Геймпад','Gamepad'),art:'nopad',val:L('нет','none'),big:L('ПУСТО','EMPTY'),sub:L('геймпад не подключён','no gamepad connected')};
+ const [val,big,sub]=ch(L('геймпад подключён','gamepad connected'));return{slot:L('Запас','Spare'),name:nm||L('Геймпад','Gamepad'),art:'pad',val,big,sub,low}}
 Z.equipment=()=>{const s=mk('equipment',{dep:.34,moon:[.72,1.1,-1]}),dv=d.devs||[],EQ=dv.map(gear),n=EQ.length;
  put(s,null,`left:-20px;top:915px;font-size:400px;letter-spacing:-.03em;color:${BL}`,'EQUIPMENT',{x:-1700,r:-5});
- IT[ORDER.indexOf('equipment')][2]=n?`${dv.filter(x=>x.bus).length} из ${n} на месте`:'';
- if(!n){empty(s,'left:130px;top:360px','Ничего не нашлось','Windows не сообщила об устройствах');return reg('equipment',{})}
+ IT[ORDER.indexOf('equipment')][2]=n?L(`${dv.filter(x=>x.bus).length} из ${n} на месте`,`${dv.filter(x=>x.bus).length} of ${n} equipped`):'';
+ if(!n){empty(s,'left:130px;top:360px',L('Ничего не нашлось','Nothing found'),L('Windows не сообщила об устройствах','Windows reported no devices'));return reg('equipment',{})}
  const ph=box(s,'left:1010px;top:40px',{x:1000,d:.05}),arts=EQ.map(a=>el(ph,'left:0;top:0;width:840px;height:840px;transform-origin:50% 50%',ART[a.art].s)),b=box(s,'left:0;top:0',{x:700,d:.3});
  const at=EQ.map(q=>{const a=ART[q.art],p=el(b,`left:${a.x}px;top:${a.y}px;width:0;height:0;transform-origin:0 0;transform:rotate(-6deg)`),k=a.k||1;if(q.big)el(p,`left:0;top:0;font-size:${210*k}px;letter-spacing:-.03em;color:${q.low||a.ink?RED:'#fff'}`,q.big);cut(p,`left:6px;top:${178*k}px;font-size:30px;color:${a.ink?INK:PALE}`,540,q.sub,'a sm');return p});
  reg('equipment',{n,items:rows(s,n,i=>({x:-1200,d:.08+i*.06}),(i,g,on)=>{const q=EQ[i];
@@ -140,34 +141,34 @@ Z.equipment=()=>{const s=mk('equipment',{dep:.34,moon:[.72,1.1,-1]}),dv=d.devs||
   frame(v,q,t){const p=q.lk<0?1:outX(pr(t,q.lk,.4));arts.forEach((e,i)=>{show(e,i==q.sel);show(at[i],i==q.sel);e.style.transform=`rotate(${ART[EQ[i].art].r+(1-p)*16}deg) scale(${mix(.8,1,p)})`;at[i].style.opacity=p})}})};
 
 /* SKILLS: the programs of the taskbar as slanted strips */
-Z.skills=()=>{const s=mk('skills',{dep:.05,moon:[.1,.8,-1]}),sk=d.apps||[],n=sk.length,on_=sk.filter(a=>a.run).length;IT[ORDER.indexOf('skills')][2]=n?`Запущено ${on_} из ${n}`:'';
- if(!n){put(s,null,'left:150px;top:890px;font-size:330px;letter-spacing:-.03em;transform-origin:0 50%','SKILLS',{y:1200,r:-90});empty(s,'left:560px;top:480px','Панель задач пуста','Закрепи на ней программы, и они появятся здесь');return reg('skills',{})}
+Z.skills=()=>{const s=mk('skills',{dep:.05,moon:[.1,.8,-1]}),sk=d.apps||[],n=sk.length,on_=sk.filter(a=>a.run).length;IT[ORDER.indexOf('skills')][2]=n?L(`Запущено ${on_} из ${n}`,`${on_} of ${n} running`):'';
+ if(!n){put(s,null,'left:150px;top:890px;font-size:330px;letter-spacing:-.03em;transform-origin:0 50%','SKILLS',{y:1200,r:-90});empty(s,'left:560px;top:480px',L('Панель задач пуста','The taskbar is empty'),L('Закрепи на ней программы, и они появятся здесь','Pin programs to it and they will appear here'));return reg('skills',{})}
  const w6=Math.max(1,n-1),pitch=v=>(176-18.5*cl(v/w6*6-4,0,2))*Math.min(1.5,6/w6),skx=(i,v)=>415+stack(i,v,666,pitch(v)),COL=['#0b3fb8','#1560e0',BL,BL,'#1560e0','#0b3fb8','#083aa0',BL];
  const strips=sk.map((a,i)=>{const h=put(s,null,'left:0;top:-80px;width:0;height:1240px;transform-origin:0 50%','',{y:i%2?1400:-1400,d:.04*i,sk:-12}),g=zero(h),off=zero(g),on=zero(g),[m,u]=memo(a.mem);
   const rd=el(on,`left:16px;top:0;height:1240px;background:${RED}`),wh=el(on,'left:0;top:0;height:1240px;background:#fff'),bl=el(off,`left:0;top:0;height:1240px;background:${COL[i%8]};opacity:.93`);
-  const nm=el(off,`top:900px;font-size:112px;transform:rotate(-90deg);transform-origin:0 50%;color:${a.run?'#fff':'#9cc6f5'}`,E(a.name.toUpperCase()));el(off,`left:28px;top:980px;font-size:${a.run?62:44}px;transform:skewX(12deg);color:${PALE}`,a.run?m:'спит');if(a.run)el(off,`left:32px;top:1034px;font-size:22px;transform:skewX(12deg);color:${ICE}`,u,'a sm');
+  const nm=el(off,`top:900px;font-size:112px;transform:rotate(-90deg);transform-origin:0 50%;color:${a.run?'#fff':'#9cc6f5'}`,E(a.name.toUpperCase()));el(off,`left:28px;top:980px;font-size:${a.run?62:44}px;transform:skewX(12deg);color:${PALE}`,a.run?m:L('спит','asleep'));if(a.run)el(off,`left:32px;top:1034px;font-size:22px;transform:skewX(12deg);color:${ICE}`,u,'a sm');
   return{h,g,on,off,flat:true,size(w){rd.style.width=wh.style.width=bl.style.width=w+'px';nm.style.left=w/2+'px'}}}); // flat: a turn or a scale would open gaps between the strips
  const b=box(s,'left:0;top:250px;z-index:4',{x:500,d:.2}),sp=zero(b);
  const sd=sk.map((a,i)=>{const p=zero(sp),[m,u]=memo(a.mem);fit(el(p,`left:0;top:0;font-size:215px;letter-spacing:-.03em;color:${NAVY}`,E(a.name.toUpperCase())),545);
-  const h=el(p,`left:-30px;top:235px;font-size:120px;color:${NAVY}`,a.run?m+' '+u:'СПИТ');el(p,`left:${h.offsetWidth-6}px;top:262px;font-size:30px;line-height:1.25;color:${INK}`,a.run?'памяти,<br>'+(a.wins?pl(a.wins,'окно','окна','окон'):'работает в фоне'):'сейчас<br>не запущена','a sm');
-  return{p,acts:a.acts.map((x,j)=>btn(p,-86-j*18,420+j*78,x.label,x.label=='Закрыть'?sure('Нажми ещё раз, чтобы закрыть '+a.name,()=>ask('app',i,j)):()=>ask('app',i,j),'transparent'))}});
+  const h=el(p,`left:-30px;top:235px;font-size:120px;color:${NAVY}`,a.run?m+' '+u:L('СПИТ','ASLEEP'));el(p,`left:${h.offsetWidth-6}px;top:262px;font-size:30px;line-height:1.25;color:${INK}`,a.run?L('памяти,<br>','of memory,<br>')+(a.wins?pl(a.wins,'окно','окна','окон','window'):L('работает в фоне','in the background')):L('сейчас<br>не запущена','not running<br>right now'),'a sm');
+  return{p,acts:a.acts.map((x,j)=>btn(p,-86-j*18,420+j*78,x.label,x.kind=='close'?sure(L('Нажми ещё раз, чтобы закрыть ','Press again to close ')+a.name,()=>ask('app',i,j)):()=>ask('app',i,j),'transparent'))}});
  put(s,null,'left:150px;top:890px;font-size:330px;letter-spacing:-.03em;transform-origin:0 50%;pointer-events:none','SKILLS',{y:1200,r:-90});
  reg('skills',{n,axis:'x',items:strips,direct:1,acts:i=>sd[i]?.acts||[],place(i,v,k){const p=mix(pitch(v),666,k);strips[i].size(p-mix(10,26,k));return{x:skx(i,v),y:0,r:0,so:1}},
   frame(v,q,t){const p=q.lk<0?1:outX(pr(t,q.lk+.1,.3));sp.style.transform=`translateX(${skx(q.sel,v)+88+(1-p)*60}px)`;sp.style.opacity=p;sd.forEach((x,i)=>show(x.p,i==q.sel))}})};
 
 /* PARTY: AI assistants, light, one voice speaks */
 const wave=(r,n,seed,c)=>{let o='';for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=.16+.5*Math.pow(Math.abs(Math.sin(a*seed+1)*Math.cos(a*(seed+2))),.8);const x=Math.cos(a),y=Math.sin(a);o+=`<line x1="${x*r*.56}" y1="${y*r*.56}" x2="${x*r*(.6+k*.6)}" y2="${y*r*(.6+k*.6)}" stroke="${c}" stroke-width="${r*.045}"/>`}return `<svg viewBox="${-r} ${-r} ${2*r} ${2*r}" width="${2*r}" height="${2*r}"><circle r="${r*.46}" fill="${c}"/>${o}</svg>`};
-Z.party=()=>{const s=mk('party',{light:1,moon:[.2,.6,-1]}),P=d.agents||[],n=P.length,live=a=>Date.now()/1e3-a.time<120;IT[ORDER.indexOf('party')][2]=n?`${P[0].name}, ${live(P[0])?'сейчас работает':ago(P[0].time)}`:'Пока никого';
+Z.party=()=>{const s=mk('party',{light:1,moon:[.2,.6,-1]}),P=d.agents||[],n=P.length,live=a=>Date.now()/1e3-a.time<120;IT[ORDER.indexOf('party')][2]=n?`${P[0].name}, ${live(P[0])?L('сейчас работает','working now'):ago(P[0].time)}`:L('Пока никого','Nobody yet');
  put(s,null,'left:1225px;top:135px;font-size:320px;letter-spacing:-.03em;color:'+BL,'PARTY',{x:1200,r:-7});
- if(!n){empty(s,'left:130px;top:560px','Пока никого','Разговоры с Claude Code, Codex, Gemini и Qwen появятся здесь');return reg('party',{})}
+ if(!n){empty(s,'left:130px;top:560px',L('Пока никого','Nobody yet'),L('Разговоры с Claude Code, Codex, Gemini и Qwen появятся здесь','Chats with Claude Code, Codex, Gemini and Qwen will appear here'));return reg('party',{})}
  const seed=a=>({Claude:3,Codex:2,Gemini:4,Qwen:5})[a.name]||3;
  const em=put(s,null,'left:560px;top:150px;width:760px;height:760px;transform-origin:50% 50%','',{y:900,d:.05});
  const ems=P.map(a=>{const e=el(em,'left:0;top:0;width:760px;height:760px;transform-origin:50% 50%',wave(380,72,seed(a),NAVY)),c=el(e,'left:0;top:318px;width:760px;text-align:center;color:#fff;transform:rotate(-7deg);transform-origin:50% 50%;font-size:150px'),w=el(c,'position:relative;display:inline-block',a.name.toUpperCase());c.style.fontSize=150*Math.min(1,330/w.offsetWidth)+'px';c.style.lineHeight='120px';return e});
- const pm=rows(s,n,i=>({x:-900,d:.1+i*.07}),(i,g,on)=>{const a=P[i];if(on)slab(g,-30,-22,540,190,'#fff',1);el(g,'left:0;top:0',wave(72,28,seed(a),on?NAVY:INK));el(g,`left:164px;top:30px;font-size:88px;color:${NAVY}`,a.name);el(g,`left:166px;top:104px;font-size:28px;color:${on?RED:INK}`,live(a)?'сейчас работает':ago(a.time),'a sm')});
+ const pm=rows(s,n,i=>({x:-900,d:.1+i*.07}),(i,g,on)=>{const a=P[i];if(on)slab(g,-30,-22,540,190,'#fff',1);el(g,'left:0;top:0',wave(72,28,seed(a),on?NAVY:INK));el(g,`left:164px;top:30px;font-size:88px;color:${NAVY}`,a.name);el(g,`left:166px;top:104px;font-size:28px;color:${on?RED:INK}`,live(a)?L('сейчас работает','working now'):ago(a.time),'a sm')});
  const b=box(s,'left:1130px;top:590px;z-index:3',{x:1000,r:-5,d:.3});
  el(b,`left:-70px;top:150px;width:120px;height:90px;background:${NAVY};clip-path:polygon(100% 0,100% 100%,0 20%)`);el(b,`left:0;top:0;width:720px;height:270px;background:${NAVY};clip-path:polygon(0 0,100% 6%,97% 100%,3% 94%)`);
- const pd=P.map((a,i)=>{const p=zero(b);el(p,'left:46px;top:36px;font-size:24px;color:#9fe6ff',a.text?'Последний вопрос':'Последний вопрос не нашёлся','a sm');if(a.text)lines(p,'left:46px;top:74px;font-size:46px;line-height:44px;padding-bottom:4px;color:#fff',620,3,E(a.text));cut(p,'left:46px;top:216px;font-size:24px;color:#9fe6ff',600,'Папка: '+E(a.dir),'a sm');
-  return{p,acts:row(zero(p,'left:-60px;top:300px'),[...(a.text?[['Продолжить',()=>ask('agent',i,0)]]:[]),['Новый разговор',()=>ask('agent',i,1)],['Папка',()=>ask('agent',i,2)]])}});
+ const pd=P.map((a,i)=>{const p=zero(b);el(p,'left:46px;top:36px;font-size:24px;color:#9fe6ff',a.text?L('Последний вопрос','Last question'):L('Последний вопрос не нашёлся','The last question was not found'),'a sm');if(a.text)lines(p,'left:46px;top:74px;font-size:46px;line-height:44px;padding-bottom:4px;color:#fff',620,3,E(a.text));cut(p,'left:46px;top:216px;font-size:24px;color:#9fe6ff',600,L('Папка: ','Folder: ')+E(a.dir),'a sm');
+  return{p,acts:row(zero(p,'left:-60px;top:300px'),[...(a.text?[[L('Продолжить','Continue'),()=>ask('agent',i,0)]]:[]),[L('Новый разговор','New chat'),()=>ask('agent',i,1)],[L('Папка','Folder'),()=>ask('agent',i,2)]])}});
  reg('party',{n,actAxis:'x',items:pm,direct:1,acts:i=>pd[i].acts,place:i=>({x:90-i*22,y:200+i*230,r:-7}),
   frame(v,q,t){const p=q.lk<0?1:outX(pr(t,q.lk,.4));ems.forEach((e,i)=>{show(e,i==q.sel);e.style.transform=`rotate(${(1-p)*-30}deg) scale(${mix(.85,1,p)})`});pd.forEach((x,i)=>{show(x.p,i==q.sel);x.p.style.opacity=p})}})};
 
@@ -177,13 +178,13 @@ const deskTex=sel=>{const c=document.createElement('canvas');c.width=1200;c.heig
 const DT=[deskTex(0),deskTex(1)],plane=new T.PlaneGeometry(1,1),link=m=>Object.assign(m.uniforms,{t:U.t,line:U.line,tilt:U.tilt,frz:U.frz,light:U.light,night:U.night,dep:U.dep,moon:U.moon,res:U.res,shot:U.shot,live:U.live});
 const mat=()=>{const m=wm[0].material.clone();link(m);for(const [k,v] of [['x',DT[0]],['fog',0],['bl',0],['op',1],['uw',0],['rc',new T.Vector4(0,0,1,1)]])m.uniforms[k]={value:v};return m};
 let layers=[];
-Z.map=()=>{const s=mk('map',{dep:.22,moon:[.1,1.1,-1]}),W=(d.wins||[]).slice(0,8),n=W.length;IT[ORDER.indexOf('map')][2]=n?pl(n,'окно открыто','окна открыто','окон открыто'):'Окон нет';
+Z.map=()=>{const s=mk('map',{dep:.22,moon:[.1,1.1,-1]}),W=(d.wins||[]).slice(0,8),n=W.length;IT[ORDER.indexOf('map')][2]=n?pl(n,'окно открыто','окна открыто','окон открыто','window')+L('',' open'):L('Окон нет','No windows');
  layers.forEach(l=>{grp.remove(l.g);l.base.dispose();l.pic.dispose()});
  layers=W.map((w,i)=>{const g=new T.Group(),base=mat(),pic=mat(),a=new T.Mesh(plane,base),b=new T.Mesh(plane,pic);a.renderOrder=20-i*2;b.renderOrder=21-i*2;a.scale.set(1100,640,1);b.position.z=4;g.add(a,b);grp.add(g);return{g,base,pic,a,b,n:0,id:w.pic}});
  put(s,null,'left:64px;top:165px;font-size:430px;letter-spacing:-.03em','MAP',{x:-1000,r:-7});
- if(!n){empty(s,'left:120px;top:580px','Чистый стол','Открытых окон нет');return reg('map',{})}
- const it=rows(s,n,i=>({x:-900,d:.2+Math.min(i,4)*.07}),(i,g,on)=>{const w=W[i];if(on)slab(g,-20,0,560,164,'#fff',1);fit(el(g,`left:${on?28:0}px;top:${on?34:0}px;font-size:${on?92:78}px;color:${on?NAVY:PALE}`,E(w.app)),470);cut(g,`left:${on?32:4}px;top:${on?108:70}px;font-size:${on?27:26}px;color:${on?INK:'#8fdcf5'}`,460,(w.min?'свёрнуто · ':'')+E(w.title),'a sm')});
- const b=box(s,'left:0;top:0;z-index:4',{x:-900,r:0,d:.35}),pd=W.map((w,i)=>{const p=zero(b),dim=k=>r=>{if(k)it[i].g.style.filter='opacity(.35)';return r};return{p,acts:[['Перейти',()=>ask('window',i,0)],['Свернуть',()=>ask('window',i,1)],['Закрыть',sure('Нажми ещё раз, чтобы закрыть окно',()=>ask('window',i,2).then(dim(1)))]].map(([l,f],j)=>btn(p,-10*j,68*j,l,f))}});
+ if(!n){empty(s,'left:120px;top:580px',L('Чистый стол','A clean desk'),L('Открытых окон нет','No windows are open'));return reg('map',{})}
+ const it=rows(s,n,i=>({x:-900,d:.2+Math.min(i,4)*.07}),(i,g,on)=>{const w=W[i];if(on)slab(g,-20,0,560,164,'#fff',1);fit(el(g,`left:${on?28:0}px;top:${on?34:0}px;font-size:${on?92:78}px;color:${on?NAVY:PALE}`,E(w.app)),470);cut(g,`left:${on?32:4}px;top:${on?108:70}px;font-size:${on?27:26}px;color:${on?INK:'#8fdcf5'}`,460,(w.min?L('свёрнуто · ','minimized · '):'')+E(w.title),'a sm')});
+ const b=box(s,'left:0;top:0;z-index:4',{x:-900,r:0,d:.35}),pd=W.map((w,i)=>{const p=zero(b),dim=k=>r=>{if(k)it[i].g.style.filter='opacity(.35)';return r};return{p,acts:[[L('Перейти','Switch'),()=>ask('window',i,0)],[L('Свернуть','Minimize'),()=>ask('window',i,1)],[L('Закрыть','Close'),sure(L('Нажми ещё раз, чтобы закрыть окно','Press again to close the window'),()=>ask('window',i,2).then(dim(1)))]].map(([l,f],j)=>btn(p,-10*j,68*j,l,f))}});
  const Y=(i,v)=>roll(i,v,n,3,208,132);
  reg('map',{n,items:it,direct:1,acts:i=>pd[i].acts,place(i,v,k){const r=Y(i,v),j=i-cl(v-2,0,Math.max(0,n-3));return{x:mix(122-16*j,90-10*j,k),y:540+r.y,r:-7,op:r.op}},
   frame(v,q,t){const p=q.lk<0?1:outX(pr(t,q.lk+.05,.3));layers.forEach((l,i)=>l.n=near(i,v));pd.forEach((x,i)=>{show(x.p,i==q.sel);x.p.style.opacity=p;x.p.style.transform=`translate(${670-(1-p)*40}px,${470+Y(q.sel,v).y}px) rotate(-7deg)`})}});
@@ -193,34 +194,34 @@ Z.map=()=>{const s=mk('map',{dep:.22,moon:[.1,1.1,-1]}),W=(d.wins||[]).slice(0,8
    l.b.visible=!!u;if(u){l.pic.uniforms.x.value=u.x;l.pic.uniforms.rc.value=u.rc;l.pic.uniforms.op.value=mix(.7,1,k);const z=Math.min(1100/u.w,640/u.h);l.b.scale.set(u.w*z,u.h*z,1);l.a.scale.set(u.w*z+26,u.h*z+26,1)}})}};
 
 /* SAVE: workplaces, at the night surface */
-Z.save=()=>{const s=mk('save',{line:.36,night:1,moon:[.80,.74,.2]}),SV=d.desks?.length?d.desks:[null,null,null],last=Math.max(0,...SV.map(x=>x?.time||0));IT[ORDER.indexOf('save')][2]=last?'Сохранено: '+ago(last):'Ещё не сохранялось';
+Z.save=()=>{const s=mk('save',{line:.36,night:1,moon:[.80,.74,.2]}),SV=d.desks?.length?d.desks:[null,null,null],last=Math.max(0,...SV.map(x=>x?.time||0));IT[ORDER.indexOf('save')][2]=last?L('Сохранено: ','Saved: ')+ago(last):L('Ещё не сохранялось','Nothing saved yet');
  put(s,null,'left:74px;top:118px;font-size:330px;letter-spacing:-.03em','SAVE',{x:-1100,r:-6});
  const sv=rows(s,3,i=>({x:-1700,d:.1+i*.08}),(i,g,on)=>{const x=SV[i],h=on?224:158,wd=on?1330:1130;
   slab(g,0,0,wd,h,on?'#fff':x?BL:'#0a2f8ce0',on,16);el(g,`left:44px;top:${on?44:32}px;font-size:${on?190:130}px;letter-spacing:-.03em;color:${on?NAVY:'#fff'}`,'0'+(i+1));
   if(x)el(g,`left:${on?250:205}px;top:${on?26:20}px;width:${on?275:190}px;height:${on?172:119}px;background:${NAVY} url(thumb/${i}?t=${x.time}) center/cover;${on?'':'filter:saturate(.35) brightness(.85)'}`);
-  const l=x?(on?585:474):on?260:205;fit(el(g,`left:${l}px;top:${on?(x?54:80):x?42:52}px;font-size:${on?88:66}px;color:${on?NAVY:PALE}`,x?E(x.name):'Свободный слот'),wd-l-70);if(x)el(g,`left:${l+3}px;top:${on?146:104}px;font-size:${on?30:25}px;color:${on?INK:ICE}`,`${ago(x.time)} · ${pl(x.count,'окно','окна','окон')}`,'a sm')});
- const b=box(s,'left:1420px;top:0',{x:800,d:.35}),put_=i=>async()=>{const r=await ask('save',i);if(/^Сохранено/.test(r))await X.reload?.('save');return r};
- const sb=SV.map((x,i)=>{const p=el(b,`left:0;top:${[640,800,590][i]}px;width:0;height:0;transform-origin:0 0;transform:rotate(-5deg)`);return{p,acts:(x?[['Вернуть окна',()=>ask('restore',i)],['Перезаписать',sure('Нажми ещё раз, чтобы перезаписать слот',put_(i))]]:[['Сохранить сюда',put_(i)]]).map(([l,f],j)=>btn(p,-8*j,72*j,l,f))}});
+  const l=x?(on?585:474):on?260:205;fit(el(g,`left:${l}px;top:${on?(x?54:80):x?42:52}px;font-size:${on?88:66}px;color:${on?NAVY:PALE}`,x?E(x.name):L('Свободный слот','Empty slot')),wd-l-70);if(x)el(g,`left:${l+3}px;top:${on?146:104}px;font-size:${on?30:25}px;color:${on?INK:ICE}`,`${ago(x.time)} · ${pl(x.count,'окно','окна','окон','window')}`,'a sm')});
+ const b=box(s,'left:1420px;top:0',{x:800,d:.35}),put_=i=>async()=>{const r=await X.raw('save',i);if(r.ok)await X.reload?.('save');return r.note};
+ const sb=SV.map((x,i)=>{const p=el(b,`left:0;top:${[640,800,590][i]}px;width:0;height:0;transform-origin:0 0;transform:rotate(-5deg)`);return{p,acts:(x?[[L('Вернуть окна','Restore'),()=>ask('restore',i)],[L('Перезаписать','Overwrite'),sure(L('Нажми ещё раз, чтобы перезаписать слот','Press again to overwrite the slot'),put_(i))]]:[[L('Сохранить сюда','Save here'),put_(i)]]).map(([l,f],j)=>btn(p,-8*j,72*j,l,f))}});
  reg('save',{n:3,keep:1,items:sv,direct:1,acts:i=>sb[i].acts,place:(i,v)=>({x:150-i*26,y:430+stack(i,v,258,188),r:-5}),
   frame(v,q,t){const p=q.lk<0?1:outX(pr(t,q.lk+.08,.3));sb.forEach((x,i)=>{show(x.p,i==q.sel);x.p.style.opacity=p})}})};
 
 /* SYSTEM: rows are the sliders, abyss */
 let sy=[],sysQ=9;
-// [name, value now, text for a value, kind: 0 a slider, 1 a switch, 2 leads to the settings, how to apply]
-const sysRows=()=>{const s=d.sound||{},m=d.mic||{},no=v=>v<0?'нет':v;return[['Громкость',s.ok?s.vol:-1,no,0,v=>ask('volume',v)],['Яркость',d.bright??-1,no,0,v=>ask('bright',v)],['Звук',s.ok?(s.mute?0:100):-1,v=>v<0?'нет':v?'вкл':'выкл',1,v=>ask('mute',v?0:1)],['Микрофон',m.ok?(m.mute?0:100):-1,v=>v<0?'нет':v?'вкл':'выкл',1,v=>ask('mic',v?0:1)],['Сеть',d.net?100:0,v=>v?d.net:'нет',2]]};
-Z.system=()=>{const s=mk('system',{dep:.62,moon:[.5,1.3,-1]}),SY=sysRows();IT[ORDER.indexOf('system')][2]=d.sound?.ok?(d.sound.mute?'Звук выключен':'Громкость '+d.sound.vol):'';
+// [name, value now, text for a value, kind: 0 a slider, 1 a switch, 2 leads to the settings, 3 the language, how to apply]
+const sysRows=()=>{const s=d.sound||{},m=d.mic||{},no=v=>v<0?L('нет','none'):v,sw=v=>v<0?L('нет','none'):v?L('вкл','on'):L('выкл','off');return[[L('Громкость','Volume'),s.ok?s.vol:-1,no,0,v=>ask('volume',v)],[L('Яркость','Brightness'),d.bright??-1,no,0,v=>ask('bright',v)],[L('Звук','Sound'),s.ok?(s.mute?0:100):-1,sw,1,v=>ask('mute',v?0:1)],[L('Микрофон','Microphone'),m.ok?(m.mute?0:100):-1,sw,1,v=>ask('mic',v?0:1)],[L('Сеть','Network'),d.net?100:0,v=>v?d.net:L('нет','none'),2],[L('Язык / Language','Language'),100,()=>L('Русский','English'),3]]};
+Z.system=()=>{const s=mk('system',{dep:.62,moon:[.5,1.3,-1]}),SY=sysRows();IT[ORDER.indexOf('system')][2]=d.sound?.ok?(d.sound.mute?L('Звук выключен','Sound is off'):L('Громкость ','Volume ')+d.sound.vol):'';
  put(s,null,'left:74px;top:104px;font-size:260px;letter-spacing:-.03em','SYSTEM',{x:-1100,r:-5});
  sy=SY.map(([,v,,,run])=>({v,from:Math.max(0,v),lk:-9,at:-9,nums:[],fills:[],run}));
- const ys=rows(s,5,i=>({x:1900,d:.08+i*.06}),(i,g,on)=>{const wd=on?1640:1480,h=on?150:112,cp='polygon(0 0,100% 0,98.5% 100%,1.2% 100%)';
+ const ys=rows(s,SY.length,i=>({x:1900,d:.08+i*.06}),(i,g,on)=>{const wd=on?1640:1480,h=on?138:94,cp='polygon(0 0,100% 0,98.5% 100%,1.2% 100%)';
   if(on)el(g,`left:14px;top:14px;width:${wd}px;height:${h}px;background:${RED};clip-path:${cp}`);
-  const lay=(p,bg,fg)=>{const e=el(p,`left:0;top:0;width:${wd}px;height:${h}px;background:${bg};clip-path:${cp}`);el(e,`left:46px;top:${on?44:32}px;font-size:${on?98:72}px;color:${fg}`,SY[i][0]);sy[i].nums.push(el(e,`right:60px;top:${on?40:32}px;font-size:${on?110:72}px;color:${fg}`))};
+  const lay=(p,bg,fg)=>{const e=el(p,`left:0;top:0;width:${wd}px;height:${h}px;background:${bg};clip-path:${cp}`);el(e,`left:46px;top:${on?40:25}px;font-size:${on?92:64}px;color:${fg}`,SY[i][0]);sy[i].nums.push(el(e,`right:60px;top:${on?36:25}px;font-size:${on?102:64}px;color:${fg}`))};
   lay(g,on?'#0b3fb8':'#0a2c86',PALE);const f=el(g,`left:0;top:0;width:${wd}px;height:${h}px`);lay(f,on?'#fff':'#5fc4f2',NAVY);sy[i].fills.push(f)});
- const set=(i,v,t)=>{const y=sy[i];if(y.v<0)return 'Этим нельзя управлять с этого устройства';v=cl(v,0,100);if(v==y.v)return;y.from=mix(y.from,y.v,outX(pr(t,y.lk,.3)));y.v=v;y.lk=t;y.at=performance.now();
+ const set=(i,v,t)=>{const y=sy[i];if(y.v<0)return L('Этим нельзя управлять с этого устройства','This cannot be controlled from this device');v=cl(v,0,100);if(v==y.v)return;y.from=mix(y.from,y.v,outX(pr(t,y.lk,.3)));y.v=v;y.lk=t;y.at=performance.now();
   // while a key is held only the last value matters
   if(y.busy){y.next=1;return}y.busy=1;return(async()=>{let r;do{y.next=0;r=await y.run(y.v)}while(y.next);y.busy=0;return r})()};
- reg('system',{n:5,items:ys,place:(i,v)=>({x:130-i*13,y:350+stack(i,v,182,128),r:-5}),
-  adjust:(i,a,t)=>SY[i][3]==2?(a>0?ask('net'):undefined):set(i,SY[i][3]?(a>0?100:0):(a>0?Math.floor(sy[i].v/5+1):Math.ceil(sy[i].v/5-1))*5,t),
-  press:(i,t)=>SY[i][3]==2?ask('net'):SY[i][3]?set(i,sy[i].v?0:100,t):'Стрелки влево и вправо меняют значение',
+ reg('system',{n:SY.length,keep:1,items:ys,place:(i,v)=>({x:130-i*13,y:336+stack(i,v,164,108),r:-5}),
+  adjust:(i,a,t)=>SY[i][3]==3?X.turn?.(!lang.en):SY[i][3]==2?(a>0?ask('net'):undefined):set(i,SY[i][3]?(a>0?100:0):(a>0?Math.floor(sy[i].v/5+1):Math.ceil(sy[i].v/5-1))*5,t),
+  press:(i,t)=>SY[i][3]==3?X.turn?.(!lang.en):SY[i][3]==2?ask('net'):SY[i][3]?set(i,sy[i].v?0:100,t):L('Стрелки влево и вправо меняют значение','The left and right arrows change the value'),
   frame(v,q,t){sy.forEach((y,i)=>{const x=mix(y.from,Math.max(0,y.v),outX(pr(t,y.lk,.3)))*outX(pr(sysQ,.3+i*.07,.9)),txt=String(SY[i][2](y.v));y.nums.forEach(e=>{if(e.textContent!=txt)e.textContent=txt});y.fills.forEach(f=>f.style.clipPath=`polygon(0 0,${x+(x?1:0)}% 0,${x}% 100%,0 100%)`)})}});
  s.pre=q=>sysQ=q};
 // fresh numbers while the menu is open; a row the person has just changed is left alone
@@ -231,16 +232,17 @@ let timer=null;
 Z.return=()=>{const s=mk('return',{light:1,dep:-.25,moon:[.5,.62,-1]});
  put(s,null,`left:60px;top:225px;font-size:600px;letter-spacing:-.04em;color:${NAVY}`,'RETURN',{x:-1900,r:-7});
  let b=box(s,'left:180px;top:640px;z-index:3',{x:-1500,r:-7,d:.15});
- slab(b,0,0,1240,220,'#fff',1,18);el(b,`left:56px;top:34px;font-size:32px;color:${INK}`,d.back?'Здесь прервались: '+E(d.backApp):'Открытого окна не было','a sm');lines(b,`left:52px;top:84px;font-size:62px;line-height:56px;padding-bottom:6px;color:${NAVY}`,1110,2,E(d.back||'Рабочий стол'));
- const a=row(zero(b,'left:40px;top:254px'),[['Вернуться к работе',()=>'close'],['Заблокировать',()=>ask('lock')],['Усыпить ноутбук',()=>ask('sleep')]]);
- b=box(s,'left:1500px;top:690px',{x:800,r:-7,d:.3});el(b,`left:0;top:0;font-size:30px;color:${NAVY}`,'Пауза длится','a sm');timer=el(b,`left:-4px;top:50px;font-size:150px;color:${NAVY}`,'0:00');
+ slab(b,0,0,1240,220,'#fff',1,18);el(b,`left:56px;top:34px;font-size:32px;color:${INK}`,d.back?L('Здесь прервались: ','You stopped here: ')+E(d.backApp):L('Открытого окна не было','No window was open'),'a sm');lines(b,`left:52px;top:84px;font-size:62px;line-height:56px;padding-bottom:6px;color:${NAVY}`,1110,2,E(d.back||L('Рабочий стол','Desktop')));
+ const a=row(zero(b,'left:40px;top:254px'),[[L('Вернуться к работе','Back to work'),()=>'close'],[L('Заблокировать','Lock'),()=>ask('lock')],[L('Усыпить ноутбук','Sleep'),()=>ask('sleep')]]);
+ b=box(s,'left:1500px;top:690px',{x:800,r:-7,d:.3});el(b,`left:0;top:0;font-size:30px;color:${NAVY}`,L('Пауза длится','Paused for'),'a sm');timer=el(b,`left:-4px;top:50px;font-size:150px;color:${NAVY}`,'0:00');
  reg('return',{flat:1,actAxis:'x',acts:()=>a})};
-const clock=sec=>{const x=Math.floor(sec),m=Math.floor(x/60),h=Math.floor(m/60),p=v=>String(v).padStart(2,'0'),t=h?`${h}:${p(m%60)}:${p(x%60)}`:`${m}:${p(x%60)}`;if(timer&&timer.textContent!=t)timer.textContent=t;IT[ORDER.indexOf('return')][2]='Пауза '+t};
+const clock=sec=>{const x=Math.floor(sec),m=Math.floor(x/60),h=Math.floor(m/60),p=v=>String(v).padStart(2,'0'),t=h?`${h}:${p(m%60)}:${p(x%60)}`:`${m}:${p(x%60)}`;if(timer&&timer.textContent!=t)timer.textContent=t;IT[ORDER.indexOf('return')][2]=L('Пауза ','Paused ')+t};
 
 function build(id){D[id]?.e.remove();const g=grp.visible,was=S.style.display;
  // texts are measured while they are built, so the screen of STATUS must be laid out
  S.style.display='';Z[id]();S.style.display=was;if(D[id]&&hidden)D[id].e.style.display='none';grp.visible=g}
-function buildAll(x){d=x||{};kind=0;for(const id of ORDER){delete N[id];build(id)}hide()}
+const learn=x=>{d=x||{};if(d.lang)lang.en=d.lang=='en';words()};
+function buildAll(x){learn(x);kind=0;for(const id of ORDER){delete N[id];build(id)}hide()}
 
 let hidden=true;
 const hide=()=>{hidden=true;Object.values(D).forEach(x=>x.e.style.display='none');grp.visible=false;U.night.value=0;U.dep.value=0;hint.style.display='none'};
@@ -252,7 +254,9 @@ function screen(id,q,t){hide();hidden=false;NT=t;if(id=='status'){render(B+TD*.5
   x.pre?.(q);draw(id,t);if(x.up)x.up(q,t);ren.render(sc,cam)}
  hint.style.display=''}
 const ORDER=['status','inventory','equipment','skills','party','map','save','system','return'];
-Object.assign(SCR,{screen,hide,ORDER,hint,D,N,TIP,build:buildAll,
+Object.assign(SCR,{screen,hide,ORDER,hint,D,N,tip:id=>L(...TIP[id]),build:buildAll,
+ // the same sections in another language
+ relang(x){learn(x);ORDER.forEach(build)},
  // draws one section again from new data
  redo(id,x){d=x;build(id)},live,clock,dir,enter,esc,wheel,arrive,
  focus(id,i,t){level(id,0,t);select(id,i,t)},focusAct(id,i,t){level(id,1,t);action(id,i,t)}});

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {L,lang} from './lang.js';
 const W=1920,H=1080,Q=new URLSearchParams(location.search);
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,k)=>a+(b-a)*k;
 const pr=(t,a,d)=>cl((t-a)/d);
@@ -102,7 +103,10 @@ const scr=()=>el(ui,'','','scr');
 const RED='#ff2f55',NAVY='#04155a',CY='#5fe3ff';
 
 /* main */
-const M=scr(),IT=[['STATUS','Характеристики'],['INVENTORY','Загрузки'],['EQUIPMENT','Устройства'],['SKILLS','Программы'],['PARTY','ИИ-помощники'],['MAP','Открытые окна'],['SAVE','Рабочее место'],['SYSTEM','Звук, экран, сеть'],['RETURN','Назад к работе']].map(x=>[...x,'']); // the third text comes from the data
+const CAPS={STATUS:['Характеристики','Vitals'],INVENTORY:['Загрузки','Downloads'],EQUIPMENT:['Устройства','Devices'],SKILLS:['Программы','Programs'],PARTY:['ИИ-помощники','AI assistants'],MAP:['Открытые окна','Open windows'],SAVE:['Рабочее место','Workspaces'],SYSTEM:['Звук, экран, сеть','Sound, screen, network'],RETURN:['Назад к работе','Back to work']};
+const M=scr(),IT=Object.keys(CAPS).map(n=>[n,'','']); // name, caption, and a text that comes from the data
+// the texts that are not drawn again with every set of data
+const words=()=>{IT.forEach(x=>x[1]=L(...CAPS[x[0]]));document.documentElement.lang=lang.en?'en':'ru'};words();
 const stack=el(M,'left:0;top:0;width:0;height:0;transform-origin:300px 540px');
 const wedgeR=el(stack,`width:2300px;height:240px;background:${RED};clip-path:polygon(0 12%,26% 12%,100% 44%,100% 50%,26% 100%,0 100%)`),wedge=el(stack,'width:2500px;height:240px;background:#fff;clip-path:polygon(0 0,24% 0,100% 46%,24% 94%,0 94%)');
 const its=IT.map(([n])=>el(stack,'left:0;top:0;font-size:100px;letter-spacing:-.02em',n));
@@ -176,6 +180,6 @@ function render(t){
 }
 
 function setSlabs(ts,dir=1){slabs.forEach((e,i)=>{const p=pr(ts,i*.045,TD-.09);e.style.display=ts<0||p<=0||p>=1?'none':'';e.style.transform=`translateX(${dir*mix(-3300,3300,p<.5?.5*(1-Math.pow(1-2*p,2.4)):.5+.5*Math.pow(2*p-1,2.4))}px) skewX(-16deg)`})}
-const X={menu,IT,its,capB,clock,T,W,H,U,wins,wm,sc,cam,ren,ui,el,scr,TR,cur,M,S,sr,info,mix,pr,cl,outX,io,back,render,setSlabs,B,C,TD,RED,NAVY,CY,VS,COM};
+const X={menu,words,IT,its,capB,clock,T,W,H,U,wins,wm,sc,cam,ren,ui,el,scr,TR,cur,M,S,sr,info,mix,pr,cl,outX,io,back,render,setSlabs,B,C,TD,RED,NAVY,CY,VS,COM};
 const m2=await import('./screens.js');m2.init(X);
 window.X=X;window.render=render;window.DUR=DUR;window.ready=true;render(+Q.get('t')||0);

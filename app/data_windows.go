@@ -28,6 +28,7 @@ type deskT struct {
 	Count int    `json:"count"`
 }
 type dataT struct {
+	Lang   string   `json:"lang"`
 	Host   string   `json:"host"`
 	Load   loadT    `json:"load"`
 	Sound  soundT   `json:"sound"`
@@ -68,6 +69,7 @@ func collect(capt []winInfo, prev uintptr) {
 		t := time.Now()
 		load.restart()
 		var d dataT
+		d.Lang = langCode()
 		d.Host, _ = os.Hostname()
 		ps := processes()
 		ws := topWindows(ps)
@@ -164,8 +166,9 @@ func serveData(w http.ResponseWriter, r *http.Request, p string) bool {
 			return true
 		}
 		n := func(k string) int { v, err := strconv.Atoi(r.URL.Query().Get(k)); return pickInt(err == nil, v, -1) }
-		note := do(p[3:], n("i"), n("a"))
-		out := map[string]any{"note": note}
+		done := false
+		note := do(p[3:], n("i"), n("a"), &done)
+		out := map[string]any{"note": note, "ok": done}
 		if note == "close" {
 			out = map[string]any{"close": true}
 		}
@@ -184,7 +187,8 @@ func pickInt(c bool, a, b int) int {
 }
 
 // do runs an action of the menu on item i of the data the page shows. Returns a note, or "close" to leave the menu.
-func do(what string, i, a int) string {
+// done is set where the page must know that the action succeeded, whatever the language of the note.
+func do(what string, i, a int, done *bool) string {
 	dataMu.Lock()
 	d := data
 	ws := deskWin
@@ -196,7 +200,7 @@ func do(what string, i, a int) string {
 		return ""
 	case "bright":
 		if !setBrightness(min(100, max(0, i))) {
-			return "Яркость этого экрана нельзя менять отсюда"
+			return tr("Яркость этого экрана нельзя менять отсюда", "The brightness of this screen cannot be changed from here")
 		}
 		return ""
 	case "mute":
@@ -204,6 +208,18 @@ func do(what string, i, a int) string {
 		return ""
 	case "mic":
 		setMute(1, i == 1)
+		return ""
+	case "lang":
+		*done = setLang(i == 1)
+		// names and actions are gathered in one language, so gather them again
+		mu.Lock()
+		capt := wins
+		mu.Unlock()
+		collect(capt, prevFg)
+		if !*done {
+			*done = true
+			return tr("Язык изменён, но не сохранился", "The language is changed, but not saved")
+		}
 		return ""
 	case "net":
 		return open("ms-settings:network-status", "")
@@ -225,7 +241,7 @@ func do(what string, i, a int) string {
 		}
 		f := d.Files[i]
 		if !exists(f.path) {
-			return "Этого файла уже нет"
+			return tr("Этого файла уже нет", "This file is gone")
 		}
 		switch a {
 		case 0:
@@ -234,9 +250,10 @@ func do(what string, i, a int) string {
 			return open("explorer.exe", `/select,"`+f.path+`"`)
 		case 2:
 			if recycle(f.path) {
-				return "В корзине: " + filepath.Base(f.path)
+				*done = true
+				return tr("В корзине: ", "In the Recycle Bin: ") + filepath.Base(f.path)
 			}
-			return "Файл остался на месте"
+			return tr("Файл остался на месте", "The file was not moved")
 		}
 	case "app":
 		if i >= 0 && i < len(d.Apps) {
@@ -257,10 +274,10 @@ func do(what string, i, a int) string {
 			return "close"
 		case 1:
 			u32.NewProc("ShowWindowAsync").Call(h, 7)
-			return "Свёрнуто: " + d.Wins[i].App
+			return tr("Свёрнуто: ", "Minimized: ") + d.Wins[i].App
 		case 2:
 			u32.NewProc("PostMessageW").Call(h, 0x10, 0, 0)
-			return "Закрываю: " + d.Wins[i].App
+			return tr("Закрываю: ", "Closing: ") + d.Wins[i].App
 		}
 	case "save":
 		if i >= 0 && i < slots {
@@ -274,7 +291,8 @@ func do(what string, i, a int) string {
 			dataMu.Lock()
 			data.Desks = l
 			dataMu.Unlock()
-			return "Сохранено в слот " + itoa(i+1)
+			*done = true
+			return tr("Сохранено в слот ", "Saved to slot ") + itoa(i+1)
 		}
 	case "restore":
 		if i >= 0 && i < slots {
@@ -282,7 +300,7 @@ func do(what string, i, a int) string {
 				afterHide(func() { go restoreDesk(*s) })
 				return "close"
 			}
-			return "Этот слот пуст"
+			return tr("Этот слот пуст", "This slot is empty")
 		}
 	case "lock":
 		afterHide(func() { u32.NewProc("LockWorkStation").Call() })
@@ -291,7 +309,7 @@ func do(what string, i, a int) string {
 		afterHide(func() { go sleepNow() })
 		return "close"
 	}
-	return "Этого больше нет, открой меню заново"
+	return tr("Этого больше нет, открой меню заново", "This is gone, open the menu again")
 }
 
 func sleepNow() {

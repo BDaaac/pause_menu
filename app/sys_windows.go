@@ -359,17 +359,20 @@ func exeOf(p proc) string {
 	return s
 }
 
-var niceNames = map[string]string{"explorer.exe": "Проводник", "windowsterminal.exe": "Терминал", "steam.exe": "Steam", "steamwebhelper.exe": "Steam", "claude.exe": "Claude",
-	"msmpeng.exe": "Защитник Windows", "dwm.exe": "Рабочий стол", "system": "Windows", "svchost.exe": "Службы Windows", "msedgewebview2.exe": "Edge WebView", "node.exe": "Node.js",
-	"applicationframehost.exe": "Приложение Windows", "memory compression": "Сжатая память", "registry": "Windows", "searchindexer.exe": "Поиск Windows", "tiworker.exe": "Обновление Windows"}
+// Russian, English
+var niceNames = map[string][2]string{"explorer.exe": {"Проводник", "File Explorer"}, "windowsterminal.exe": {"Терминал", "Terminal"}, "steam.exe": {"Steam", "Steam"},
+	"steamwebhelper.exe": {"Steam", "Steam"}, "claude.exe": {"Claude", "Claude"}, "msmpeng.exe": {"Защитник Windows", "Windows Defender"}, "dwm.exe": {"Рабочий стол", "Desktop"},
+	"system": {"Windows", "Windows"}, "svchost.exe": {"Службы Windows", "Windows services"}, "msedgewebview2.exe": {"Edge WebView", "Edge WebView"}, "node.exe": {"Node.js", "Node.js"},
+	"applicationframehost.exe": {"Приложение Windows", "Windows app"}, "memory compression": {"Сжатая память", "Compressed memory"}, "registry": {"Windows", "Windows"},
+	"searchindexer.exe": {"Поиск Windows", "Windows Search"}, "tiworker.exe": {"Обновление Windows", "Windows Update"}}
 
 // appName is what a person would call the program behind an exe.
 func appName(exe, name string) string {
 	if name == "" {
 		name = filepath.Base(exe)
 	}
-	if n := niceNames[strings.ToLower(name)]; n != "" {
-		return n
+	if n, ok := niceNames[strings.ToLower(name)]; ok {
+		return tr(n[0], n[1])
 	}
 	pathMu.Lock()
 	defer pathMu.Unlock()

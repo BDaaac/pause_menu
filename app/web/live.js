@@ -1,4 +1,5 @@
 // Live mode: real screenshot and windows, keyboard, mouse and gamepad.
+import {L,loc} from './lang.js';
 await import('./main.js');
 const {T,U,wm,sc,cam,ren,ui,M,S,menu,IT,its,capB,clock,mix,pr,cl,outX,io,back,setSlabs,TD,TR,cur}=X;
 const {screen,hide,ORDER,hint}=SCR;
@@ -6,18 +7,22 @@ const stat=document.getElementById('stat'),bg=sc.children[0];
 wm.forEach(m=>m.visible=false);cur.remove();
 its.forEach(e=>{e.style.cursor='pointer';e.style.pointerEvents='auto'});M.querySelectorAll('div').forEach(e=>{if(!its.includes(e))e.style.pointerEvents='none'});
 const tag=X.el(ui,'translate:-100% 0;top:1020px;font-size:22px;color:#fff;background:#04155a;padding:2px 14px;line-height:30px','','a sm');ui.insertBefore(tag,TR);
-let nT=0,tip='';const note=s=>{if(!s)return;nT=performance.now()+2600;tag.textContent=s;tag.style.background='#ff2f55'},calm=()=>{const s=SCR.TIP[view];if(performance.now()>nT&&(nT>=0||tip!=s)){nT=-1;tag.textContent=tip=s;tag.style.background='#04155a'}};
-// an action in Windows; the answer is a note to show, or 'close'
-X.do=async(what,i=0,a=0)=>{try{const r=await(await fetch(`do/${what}?i=${i}&a=${a}`,{method:'POST'})).json();return r.close?'close':r.note}catch{return 'Не получилось, попробуй ещё раз'}};
+let nT=0,tip='';const note=s=>{if(!s)return;nT=performance.now()+2600;tag.textContent=s;tag.style.background='#ff2f55'},calm=()=>{const s=SCR.tip(view);if(performance.now()>nT&&(nT>=0||tip!=s)){nT=-1;tag.textContent=tip=s;tag.style.background='#04155a'}};
+// an action in Windows. raw answers {note, ok, close}; do answers with a note to show, or 'close'
+X.raw=async(what,i=0,a=0)=>{try{return await(await fetch(`do/${what}?i=${i}&a=${a}`,{method:'POST'})).json()}catch{return{note:L('Не получилось, попробуй ещё раз','That did not work, try again')}}};
+X.do=async(...a)=>{const r=await X.raw(...a);return r.close?'close':r.note};
 const load=async p=>(await fetch(p)).json();
 X.reload=async id=>SCR.redo(id,await load('data'));
+// another language: every section is drawn again, the person stays where they were
+let turning=false;
+X.turn=async en=>{if(turning)return;turning=true;try{const o=S0,r=await X.raw('lang',en?1:0);if(!r.ok)return r.note;const x=await load('data');if(S0===o){SCR.relang(x);hints();tip=''}return r.note}finally{turning=false}};
 // the picture of a window for MAP
 X.pic=id=>{const p=planes.find(p=>p.i==id);return p&&{x:p.m.material.uniforms.x.value,rc:p.m.material.uniforms.rc.value,w:p.w,h:p.h}};
 let built=false,polled=0;
 function poll(p){if(p-polled<1000||!built)return;polled=p;const o=S0;load('load').then(x=>{if(S0===o&&st=='open')SCR.live(x)}).catch(()=>{})}
 
 /* key hints for keyboard or pad */
-function hints(pad){[...hint.querySelectorAll('b')].forEach((b,i)=>b.textContent=(pad?['A','B','LB RB']:['Enter','Esc','Q E'])[i]);
+function hints(pad=hints.pad){hints.pad=pad;[...hint.querySelectorAll('b')].forEach((b,i)=>b.textContent=(pad?['A','B','LB RB']:['Enter','Esc','Q E'])[i]);
  const d=hint.style.display;hint.style.display='';let x=34;[...hint.children].forEach(e=>{e.style.left=x+'px';x+=e.offsetWidth+24});hint.style.width=x+24+'px';hint.style.left=1920-x-6+'px';tag.style.left=1920-x-18+'px';hint.style.display=d}
 
 /* fit the 1920x1080 design into any screen */
@@ -36,7 +41,7 @@ function drop(){planes.forEach(p=>{sc.remove(p.m);p.m.geometry.dispose();p.m.mat
 
 async function open(o){
  S0=o;m={cap:o.capMs};const t0=performance.now();drop();cancelAnimationFrame(raf);
- built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);built=true}},data=load('data').then(x=>built||S0!==o?0:x);
+ built=false;const make=x=>{if(S0===o&&!built){SCR.build(x);hints();built=true}},data=load('data').then(x=>built||S0!==o?0:x);
  const s=await get('shot');if(!s||S0!==o)return;
  fit(s.w,s.h);shotTex=tex(s.b,s.w,s.h);U.shot.value=shotTex;U.live.value=1;
  const k=1080/s.h;
@@ -50,7 +55,7 @@ async function open(o){
  // the data usually arrives before the picture; if not, the menu opens without waiting for it
  const early=await Promise.race([data,new Promise(r=>setTimeout(r,200))]);if(S0!==o)return;if(early)make(early);else data.then(x=>x&&make(x)).catch(()=>make({}));
  st='ready';
- clockT=new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});clock.firstChild.textContent=clockT;
+ clockT=new Date().toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});clock.firstChild.textContent=clockT;
  hide();[M,S,tag].forEach(e=>e.style.display='none');setSlabs(-1);hints(false);
  pose(0);gl(-.35,0,0);ren.render(sc,cam);m.prep=Math.round(performance.now()-t0);
  // two frames later the frozen picture is really on the (hidden) window
@@ -99,7 +104,7 @@ function loop(p){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{say('closed');setTimeout(()=>{if(st=='idle')drop()},300)}));return}}
  }
  if(ft.length>10&&(!loop.s||p-loop.s>400)){loop.s=p;const a=ft.reduce((x,y)=>x+y)/ft.length,w=Math.max(...ft);
-  stat.style.display=showStat?'block':'none';stat.textContent=`${Math.round(1000/a)} FPS, худший кадр ${w.toFixed(0)} мс\nОт клавиши до меню: ${m.open} мс (снимок ${m.cap}, подготовка ${m.prep})\n${sW}×${sH}, качество воды ${Math.round(q*100)}%, окон ${planes.length}, скопировано ${planes.filter(p=>p.own).length}\n${gpu}\nF3 скрыть`}
+  stat.style.display=showStat?'block':'none';stat.textContent=L(`${Math.round(1000/a)} FPS, худший кадр ${w.toFixed(0)} мс\nОт клавиши до меню: ${m.open} мс (снимок ${m.cap}, подготовка ${m.prep})\n${sW}×${sH}, качество воды ${Math.round(q*100)}%, окон ${planes.length}, скопировано ${planes.filter(p=>p.own).length}\n${gpu}\nF3 скрыть`,`${Math.round(1000/a)} FPS, worst frame ${w.toFixed(0)} ms\nFrom key to menu: ${m.open} ms (screenshot ${m.cap}, preparation ${m.prep})\n${sW}×${sH}, water quality ${Math.round(q*100)}%, windows ${planes.length}, copied ${planes.filter(p=>p.own).length}\n${gpu}\nF3 hides this`)}
  raf=requestAnimationFrame(loop)}
 let showStat=false;const gpu=(()=>{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \([^,]*, ?/,'').replace(/ ?\(0x.*| Direct3D.*/,''):''})();
 

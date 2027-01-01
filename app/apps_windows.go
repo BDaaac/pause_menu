@@ -128,7 +128,7 @@ func aumid(pid uint32) string {
 
 type actT struct {
 	Label string `json:"label"`
-	kind  string // open, close, or a verb for ShellExecute with file and args
+	Kind  string `json:"kind"` // open, close, or a verb for ShellExecute with file and args
 	file  string
 	args  string
 }
@@ -214,7 +214,7 @@ func pinned() []pinT {
 				if len(strings.TrimSuffix(m, ".lnk")) > len(p.name) && strings.HasSuffix(m, ".lnk") && strings.Contains(s, m) {
 					p = pinT{name: strings.TrimSuffix(m, ".lnk"), launch: f, exe: shortcutTarget(f)}
 					if strings.EqualFold(m, "File Explorer.lnk") {
-						p.name = "Проводник"
+						p.name = tr("Проводник", "File Explorer")
 					}
 				}
 			}
@@ -315,16 +315,16 @@ func taskbarApps(ps map[uint32]proc, ws []topWin) []appT {
 			}
 		}
 		a.Wins = len(a.hwnds)
-		first := "Запустить"
+		first := tr("Запустить", "Start")
 		if a.Wins > 0 {
-			first = "Перейти к окну"
+			first = tr("Перейти к окну", "Switch to window")
 		} else if a.Run {
-			first = "Открыть окно"
+			first = tr("Открыть окно", "Open window")
 		}
-		a.Acts = append(a.Acts, actT{Label: first, kind: "open"})
+		a.Acts = append(a.Acts, actT{Label: first, Kind: "open"})
 		a.Acts = append(a.Acts, appExtras(p)...)
 		if a.Wins > 0 {
-			a.Acts = append(a.Acts, actT{Label: "Закрыть", kind: "close"})
+			a.Acts = append(a.Acts, actT{Label: tr("Закрыть", "Close"), Kind: "close"})
 		}
 		out = append(out, a)
 	}
@@ -335,17 +335,17 @@ func appExtras(p pinT) []actT {
 	base := strings.ToLower(filepath.Base(p.exe))
 	switch {
 	case base == "firefox.exe":
-		return []actT{{"Новое окно", "open_", p.exe, "-new-window about:home"}, {"Приватное окно", "open_", p.exe, "-private-window"}}
+		return []actT{{tr("Новое окно", "New window"), "open_", p.exe, "-new-window about:home"}, {tr("Приватное окно", "Private window"), "open_", p.exe, "-private-window"}}
 	case strings.HasPrefix(p.family, "Microsoft.WindowsTerminal"):
-		return []actT{{"Новое окно", "open_", wtPath(), "-w new"}, {"От администратора", "runas", wtPath(), ""}}
+		return []actT{{tr("Новое окно", "New window"), "open_", wtPath(), "-w new"}, {tr("От администратора", "As administrator"), "runas", wtPath(), ""}}
 	case base == "steam.exe":
-		return []actT{{"Библиотека", "open_", "steam://open/games", ""}, {"Друзья", "open_", "steam://open/friends", ""}}
+		return []actT{{tr("Библиотека", "Library"), "open_", "steam://open/games", ""}, {tr("Друзья", "Friends"), "open_", "steam://open/friends", ""}}
 	case strings.HasPrefix(base, "playnite"):
 		if f := filepath.Join(filepath.Dir(p.exe), "Playnite.FullscreenApp.exe"); exists(f) {
-			return []actT{{"На весь экран", "open_", f, ""}}
+			return []actT{{tr("На весь экран", "Full screen"), "open_", f, ""}}
 		}
 	case strings.HasPrefix(p.family, "Claude_"):
-		return []actT{{"Claude Code в терминале", "open_", wtPath(), "cmd /k claude"}}
+		return []actT{{tr("Claude Code в терминале", "Claude Code in terminal"), "open_", wtPath(), "cmd /k claude"}}
 	}
 	return nil
 }
@@ -360,10 +360,10 @@ func wtPath() string {
 
 func (a appT) run(i int) string {
 	if i < 0 || i >= len(a.Acts) {
-		return "Нет такого действия"
+		return tr("Нет такого действия", "There is no such action")
 	}
 	x := a.Acts[i]
-	switch x.kind {
+	switch x.Kind {
 	case "open":
 		if len(a.hwnds) > 0 {
 			afterHide(func() { focusWindow(a.hwnds[0]) })
@@ -374,10 +374,10 @@ func (a appT) run(i int) string {
 		for _, h := range a.hwnds {
 			u32.NewProc("PostMessageW").Call(h, 0x10, 0, 0)
 		}
-		return "Закрываю " + a.Name
+		return tr("Закрываю ", "Closing ") + a.Name
 	default:
 		verb := ""
-		if x.kind == "runas" {
+		if x.Kind == "runas" {
 			verb = "runas"
 		}
 		afterHide(func() { go start(verb, x.file, x.args, "") })

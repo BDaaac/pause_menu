@@ -486,6 +486,7 @@ func serve() (string, error) {
 func main() {
 	runtime.LockOSThread()
 	u32.NewProc("SetProcessDpiAwarenessContext").Call(^uintptr(3)) // per-monitor v2
+	initLang()
 	if len(os.Args) == 3 && os.Args[1] == "-selftest" {
 		selftest(os.Args[2])
 		return
@@ -494,13 +495,16 @@ func main() {
 		dumpData(os.Args[2])
 		return
 	}
+	quiet := len(os.Args) == 2 && os.Args[1] == "-quiet" // started together with Windows: speak only if something is not as usual
 	if _, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr("PauseMenuSingle")); err == windows.ERROR_ALREADY_EXISTS {
-		box("PAUSE уже запущена.", 0x40)
+		if !quiet {
+			box(tr("PAUSE уже запущена.", "PAUSE is already running."), 0x40)
+		}
 		return
 	}
 	url, err := serve()
 	if err != nil {
-		box("Не удалось запустить: "+err.Error(), 0x10)
+		box(tr("Не удалось запустить: ", "Could not start: ")+err.Error(), 0x10)
 		return
 	}
 	os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling")
@@ -515,27 +519,28 @@ func main() {
 	hwndMain, _, _ = u32.NewProc("CreateWindowExW").Call(0x80, uintptr(unsafe.Pointer(name)), s16("PAUSE"), 0x80000000|0x02000000,
 		uintptr(x), uintptr(mon.T), uintptr(mon.R-mon.L), uintptr(mon.B-mon.T), 0, 0, inst, 0)
 	if hwndMain == 0 {
-		box("Не удалось создать окно.", 0x10)
+		box(tr("Не удалось создать окно.", "Could not create the window."), 0x10)
 		return
 	}
 	hk := u32.NewProc("RegisterHotKey")
 	key := ""
-	for _, c := range []struct {
+	for i, c := range []struct {
 		mod, vk uintptr
 		name    string
 	}{
-		{0x4001, 0xC0, "Alt + Ё (клавиша под Esc)"}, // VK_OEM_3, the same key as ~
-		{0x4001, 0x20, "Alt + Пробел"},
-		{0x4003, 0x20, "Ctrl + Alt + Пробел"},
-		{0x4006, 0x20, "Ctrl + Shift + Пробел"},
+		{0x4001, 0xC0, tr("Alt + Ё (клавиша под Esc)", "Alt + ` (the key under Esc)")}, // VK_OEM_3, the same key as ~
+		{0x4001, 0x20, tr("Alt + Пробел", "Alt + Space")},
+		{0x4003, 0x20, tr("Ctrl + Alt + Пробел", "Ctrl + Alt + Space")},
+		{0x4006, 0x20, tr("Ctrl + Shift + Пробел", "Ctrl + Shift + Space")},
 	} {
 		if ok, _, _ := hk.Call(hwndMain, 1, c.mod, c.vk); ok != 0 {
 			key = c.name
+			quiet = quiet && i == 0 // another key than usual: say which
 			break
 		}
 	}
 	if key == "" {
-		box("Все варианты горячей клавиши заняты другими программами.", 0x10)
+		box(tr("Все варианты горячей клавиши заняты другими программами.", "Other programs have taken every hotkey PAUSE can use."), 0x10)
 		return
 	}
 	hk.Call(hwndMain, 2, 0x4003, 0x51)
@@ -548,7 +553,11 @@ func main() {
 		switch {
 		case m == "ready" && !ready:
 			ready = true
-			go box("PAUSE работает.\n\nОткрыть меню:  "+key+"\nВернуться:  Esc или пункт RETURN\nПолностью закрыть программу:  Ctrl + Alt + Q", 0x40)
+			if quiet {
+				return
+			}
+			go box(tr("PAUSE работает.\n\nОткрыть меню:  ", "PAUSE is running.\n\nOpen the menu:  ")+key+
+				tr("\nВернуться:  Esc или пункт RETURN\nПолностью закрыть программу:  Ctrl + Alt + Q", "\nGo back:  Esc or RETURN\nQuit the program:  Ctrl + Alt + Q"), 0x40)
 		case strings.HasPrefix(m, "shown:"):
 			n, _ := strconv.Atoi(m[6:])
 			u32.NewProc("PostMessageW").Call(hwndMain, appShown, uintptr(n), 0)
@@ -556,12 +565,13 @@ func main() {
 			u32.NewProc("PostMessageW").Call(hwndMain, appHide, 0, 0)
 		case strings.HasPrefix(m, "error:") && !ready:
 			ready = true
-			go box("Не удалось загрузить меню:\n"+m[6:], 0x10)
+			go box(tr("Не удалось загрузить меню:\n", "Could not load the menu:\n")+m[6:], 0x10)
 		}
 	}
 	u32.NewProc("ShowWindow").Call(hwndMain, 4)
 	if !ed.Embed(hwndMain) || ed.GetController() == nil {
-		box("Нужен компонент Microsoft Edge WebView2 Runtime.\nВ Windows 11 он уже есть, для Windows 10 его можно скачать с сайта Microsoft.", 0x10)
+		box(tr("Нужен компонент Microsoft Edge WebView2 Runtime.\nВ Windows 11 он уже есть, для Windows 10 его можно скачать с сайта Microsoft.",
+			"PAUSE needs the Microsoft Edge WebView2 Runtime.\nWindows 11 already has it, for Windows 10 it can be downloaded from the Microsoft website."), 0x10)
 		return
 	}
 	web = ed
@@ -573,7 +583,7 @@ func main() {
 	}
 	ed.Resize()
 	ed.Show()
-	ed.Navigate(url + "index.html")
+	ed.Navigate(url + "index.html?lang=" + langCode())
 
 	var m msgT
 	for {
