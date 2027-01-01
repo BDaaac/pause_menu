@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PAUSE demo</title>
+<meta name="description" content="Try PAUSE in the browser: a pause menu for the Windows desktop. Everything on this page is made up.">
+<style>
+@font-face{font-family:P;font-style:italic;font-weight:900;src:url(../app/web/fonts/sofia-sans-extra-condensed-cyrillic-900-italic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+2116}
+@font-face{font-family:P;font-style:italic;font-weight:900;src:url(../app/web/fonts/sofia-sans-extra-condensed-latin-900-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:S;font-weight:600;src:url(../app/web/fonts/sofia-sans-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+2116}
+@font-face{font-family:S;font-weight:600;src:url(../app/web/fonts/sofia-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#020a2c;color:#fff;font-family:S,"Segoe UI",sans-serif;font-weight:600;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#stage{position:relative;overflow:hidden;flex:none}
+#desk,#menu{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+#menu{opacity:0;pointer-events:none}.open #menu{opacity:1;pointer-events:auto}
+#card{position:absolute;left:5%;bottom:11%;width:42em;transform:rotate(-4deg);transform-origin:0 100%}
+#card>*{display:block}
+#go{position:relative;border:0;padding:0;background:none;cursor:pointer;font:italic 900 6.6em/1 P,"Segoe UI",sans-serif;color:#04155a;letter-spacing:-.02em;text-align:left}
+#go::before,#go::after{content:"";position:absolute;inset:-.14em -.36em -.1em -.3em;clip-path:polygon(0 12%,100% 0,97% 92%,4% 100%)}
+#go::before{background:#ff2f55;translate:.12em .12em}#go::after{background:#fff;z-index:0}
+#go span{position:relative;z-index:1;white-space:nowrap}
+#go:hover span,#go:focus-visible span{color:#ff2f55}#go:focus{outline:none}
+.wait #go span,.loading #go span{opacity:.55}.broken #go{font-size:3.4em;cursor:default}
+#how,#about{width:fit-content;max-width:100%;background:#04155a;padding:.35em .8em;line-height:1.35;font-size:max(1.25em,11px)}
+#how{margin:1.9em 0 .4em}#about{background:#04155acc;color:#cdf4ff;font-size:max(1.05em,10px)}
+nav{position:absolute;right:2.4%;top:3.4%;display:flex;gap:.8em;font-size:max(1.3em,12px)}
+nav a,nav button{border:0;font:inherit;color:#04155a;background:#fff;padding:.5em 1em;text-decoration:none;cursor:pointer;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+nav a{background:#ff2f55;color:#fff}nav :is(a,button):is(:hover,:focus-visible){background:#04155a;color:#fff;outline:none}
+#say{position:absolute;right:2.4%;bottom:8.5%;max-width:46%;background:#fff;color:#04155a;box-shadow:.5em .5em #ff2f55;padding:.7em 1.1em;font-size:max(1.5em,12px);line-height:1.3;opacity:0;translate:0 1em;transition:opacity .25s,translate .25s;pointer-events:none}
+#say.on{opacity:1;translate:0 0}
+.open :is(#desk,#card,nav,#say){visibility:hidden}
+#pad,#turn{display:none}
+.touch .open #pad{display:flex;position:fixed;left:max(10px,env(safe-area-inset-left));top:50%;translate:0 -50%;flex-direction:column;gap:10px;z-index:5}
+#pad button{width:52px;height:44px;border:0;background:#fffffff0;color:#04155a;font:900 22px/1 S,"Segoe UI",sans-serif;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
+#pad button:first-child{background:#ff2f55;color:#fff}#pad button:active{background:#5cc3f2}
+@media (orientation:portrait){#turn{display:block;margin-top:14px;padding:0 16px;color:#9fdcff;font-size:15px;text-align:center}
+ .touch #turn{order:-1;margin:0 0 14px}
+ #card{width:60em}#go{font-size:7em}#about{display:none}
+ .touch .open #pad{position:static;translate:0;flex-direction:row;margin-top:18px}#pad button{width:72px;height:60px}}
+@media (prefers-reduced-motion:reduce){#say{transition:none}}
+</style></head><body class="loading">
+<main id="stage"><img id="desk" alt="">
+<div id="card"><button id="go"><span>PAUSE</span></button><p id="how"></p><p id="about"></p></div>
+<nav><button id="lang"></button><a id="get" href="https://github.com/BDaaac/pause_menu/releases/latest"></a></nav>
+<div id="say" role="status"></div>
+<iframe id="menu" title="PAUSE"></iframe></main>
+<p id="turn"></p>
+<div id="pad"><button data-key="Escape" aria-label="Back">✕</button><button data-key="KeyQ" aria-label="Previous section">‹</button><button data-key="KeyE" aria-label="Next section">›</button></div>
+<script type="module" src="demo.js"></script></body></html>
