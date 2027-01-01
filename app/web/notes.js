@@ -8,10 +8,10 @@ const head=n=>n.text.split('\n').map(x=>x.trim()).find(Boolean)||L('Пустая
 function build(data){list=data.notes||[];const n=list.length+1,s=mk('notes',{dep:.2,moon:[.9,.9,-1]});
  IT.find(i=>i[0]=='NOTES')[2]=list.length?head(list[0]):L('Пока пусто','Empty so far');
  put(s,null,'left:70px;top:88px;font-size:280px;letter-spacing:-.03em','NOTES',{x:-1100,r:-5});
- const it=rows(s,n,i=>({x:-900,d:.08+Math.min(i,6)*.05}),(i,g,on)=>{const x=list[i-1];if(on)slab(g,-34,-20,760,134,'#fff',1);
+ const it=rows(s,n,i=>({x:-900,d:.08+Math.min(i,6)*.05}),(i,g,on)=>{const x=list[i-1];if(on)slab(g,-34,-20,760,134,'var(--paper)',1);
   if(!x){fit(el(g,`left:0;top:22px;font-size:${on?84:72}px;color:${on?RED:'#fff'}`,'+ '+L('Новая заметка','New note')),660);return}
   cut(g,`left:0;top:${on?6:10}px;font-size:${on?72:60}px;line-height:.95;color:${on?NAVY:'#fff'}`,670,E(head(x)));el(g,`left:2px;top:${on?76:68}px;font-size:26px;color:${on?(x.pin?RED:INK):PALE}`,(x.pin?L('закреплена · ','pinned · '):'')+ago(x.time),'a sm')});
- const b=box(s,'left:985px;top:225px;z-index:3',{x:1100,r:-4,d:.16});slab(b,0,0,SW,SH,'#fff',1,20);
+ const b=box(s,'left:985px;top:225px;z-index:3',{x:1100,r:-4,d:.16});slab(b,0,0,SW,SH,'var(--paper)',1,20);
  const pages=Array.from({length:n},(_,i)=>{const x=list[i-1],p=zero(b),t=x?lines(p,PAPER+`;color:${NAVY}`,SW-120,11,E(x.text).replace(/\r?\n/g,'<br>'),'a sm'):lines(p,PAPER+`;color:${INK};opacity:.7`,SW-120,3,L('Enter, и можно писать. Заметка сохранится сама.','Press Enter and write. The note saves itself.'),'a sm');t.style.lineHeight='46px';
   const change=f=>async()=>{const r=await f();if(r.ok)await X.reload('notes');return r.note};
   const acts=row(zero(p,`left:-100px;top:${SH+44}px`),x?[[L('Открыть','Open'),()=>write(x,p,t)],[L('Скопировать','Copy'),()=>X.do('note',x.id,1)],[x.pin?L('Открепить','Unpin'):L('Закрепить','Pin'),async()=>{const r=await X.raw('note',x.id,3);if(r.ok)await again(x.id);return r.note}],[L('Удалить','Delete'),sure(L('Нажми ещё раз, и заметка удалится','Press again to delete the note'),change(()=>X.raw('note',x.id,2)))]]:[[L('Написать','Write'),()=>write(null,p,t)]]);return{p,acts}});

@@ -8,6 +8,8 @@ const pics = () => lang == 'ru' ? 'ru' : 'en', now = () => Math.round(Date.now()
 let w = world(lang, now()), D = w.D, state = 'loading', wanted = false, id = 0, told = '', pressed = 0;
 const fill = () => { D.lang = lang; D.back = w.WINS[0].t; if (/Mac|iPhone|iPad/.test(navigator.platform)) D.key = '⌥ + `' };
 fill();
+// ?theme=5 opens the demo with that theme from look.js
+const theme = new URLSearchParams(location.search).get('theme'); if (/^[0-5]$/.test(theme)) D.view.theme = +theme;
 
 /* the words on the desktop */
 function words() {

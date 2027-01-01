@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {L,lang} from './lang.js';
 import * as look from './look.js';
+// The places that themes bring with them, in the order of THEMES: the first is SCENE 1, the sea is 0.
+// SCENE is a define: the shader of a place is compiled only when its theme is chosen, so the sea starts as fast as before.
+const PLACES=look.THEMES.map(x=>x[4]).filter(Boolean),each=f=>PLACES.map((s,i)=>`\n#if SCENE==${i+1}\n${f(s)}\n#endif\n`).join('');
 const W=1920,H=1080,Q=new URLSearchParams(location.search);
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,k)=>a+(b-a)*k;
 const pr=(t,a,d)=>cl((t-a)/d);
@@ -35,17 +38,17 @@ const wins=[
 /* ---------- GL ---------- */
 const ren=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});
 const DPR=devicePixelRatio;ren.setPixelRatio(DPR);ren.setSize(W,H,false);ren.outputColorSpace=T.LinearSRGBColorSpace;
-const U={t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},hue:{value:new T.Matrix3()},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},par:{value:new T.Vector2()},res:{value:new T.Vector2(W*DPR,H*DPR)}};
+const U={scene:{value:0,set(n){sc.traverse(o=>{const m=o.material;if(m?.isShaderMaterial){m.defines={...m.defines,SCENE:n};m.needsUpdate=true}})}},t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},hue:{value:new T.Matrix3()},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},par:{value:new T.Vector2()},res:{value:new T.Vector2(W*DPR,H*DPR)}};
 const COM=`uniform float t,line,tilt,frz,light,night,dep,live;uniform sampler2D shot;uniform vec2 res,par;uniform vec3 moon;uniform mat3 hue;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // integer corners: with float ones some GPUs hash a shared corner differently in neighbour cells, which shows as square seams
 float hi(ivec2 i){return h21(vec2(i));}
 float ns(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hi(i),hi(i+ivec2(1,0)),f.x),mix(hi(i+ivec2(0,1)),hi(i+ivec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}
-float surf(vec2 u){return line+tilt*(u.x-.5)+.018*sin(u.x*9.+t*5.)+.011*sin(u.x*21.-t*7.)+.02*(ns(vec2(u.x*5.,t*2.))-.5);}
+${each(s=>s.scene)}float surf(vec2 u){${each(s=>`return night>.5?9.:line+tilt*(u.x-.5)+${s.id}_edge(u.x);`)}return line+tilt*(u.x-.5)+.018*sin(u.x*9.+t*5.)+.011*sin(u.x*21.-t*7.)+.02*(ns(vec2(u.x*5.,t*2.))-.5);}
 float caus(vec2 p){vec2 w=vec2(fb(p*.8+t*.15),fb(p*.8+9.-t*.12));float a=abs(ns(p*1.6+w*2.4+t*.2)-.5),b=abs(ns(p*2.3-w*2.+4.-t*.17)-.5);return pow(1.-min(1.,a*3.2),7.)+.7*pow(1.-min(1.,b*3.2),7.);}`;
 const VS=`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}`,
+const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({defines:{SCENE:0},uniforms:U,depthTest:false,depthWrite:false,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}`,
 fragmentShader:COM+`varying vec2 v;
 vec3 wall(vec2 u){vec3 c=mix(vec3(.98,.72,.52),vec3(.33,.52,.82),smoothstep(.1,.95,u.y+.1*u.x));
  for(int i=0;i<4;i++){float f=float(i);float h=.62-f*.15+.09*sin(u.x*(2.2+f)+f*2.1)+.05*sin(u.x*(5.-f)+f);c=mix(c,mix(vec3(.93,.60,.50),vec3(.22,.17,.36),f/3.)*(.85+.25*smoothstep(h-.3,h,u.y)),smoothstep(h+.0015,h-.0015,u.y));}return c;}
@@ -55,12 +58,15 @@ void main(){vec2 u=v,as=vec2(res.x/res.y,1.);
 
  // the picture of the desktop never moves, everything that is far away in the water moves a little with the look
  u+=par*.004;
+ vec3 c=w;
+${each(s=>`if(d>0.)c=mix(${s.id}_back(u,u.y-dep),vec3(1.),smoothstep(.02,.0,d)*.6);`)}
+#if SCENE==0
  // costly parts are computed only where they can be seen
  if(night>0.){vec3 nk=mix(vec3(.03,.13,.42),vec3(.005,.02,.12),smoothstep(.35,1.,u.y));
  vec2 sg=u*as*46.;float sh=h21(floor(sg));nk+=step(.955,sh)*smoothstep(.10+.08*fract(sh*91.),.0,length(fract(sg)-.5))*vec3(.6,.85,1.)*(.6+.4*sin(t*2.+sh*90.));
  vec2 nm=(u-moon.xy)*as;float nr=length(nm);nk+=vec3(.05,.35,.75)*exp(-max(nr-moon.z,0.)*5.)*.8;
  {vec2 mm=nm/max(moon.z,.01);float cr=fb(mm*1.9+vec2(3.3,1.2))+.35*(fb(mm*6.+2.)-.5);nk=mix(nk,mix(vec3(.66,.88,.98),vec3(.95,.995,1.),smoothstep(.30,.62,cr)),smoothstep(moon.z+.0025,moon.z-.0025,nr));}
- w=mix(w,hue*nk,night);}vec3 c=w;
+ w=mix(w,hue*nk,night);}c=w;
  if(d>0.){
   float y=u.y-dep;
   vec3 dk=mix(vec3(.005,.02,.13),vec3(.0,.16,.55),smoothstep(-.1,.75,y));dk=mix(dk,vec3(.03,.50,.90),smoothstep(.55,1.15,y+.18*(u.x-.5)));
@@ -87,18 +93,19 @@ void main(){vec2 u=v,as=vec2(res.x/res.y,1.);
   c=max(hue*wa,0.);
   c=mix(c,hue*vec3(.45,.92,1.),smoothstep(.05,.0,d)*.8);
  }
+#endif
  c=mix(c,vec3(1.),smoothstep(.006,.003,abs(d)));
  gl_FragColor=vec4(c+(h21(gl_FragCoord.xy)-.5)/200.,1.);}`}));
 bg.frustumCulled=false;bg.renderOrder=-1;
 const sc=new T.Scene();sc.add(bg);
 const fov=40,cam=new T.PerspectiveCamera(fov,W/H,10,8000);cam.position.z=H/2/Math.tan(fov/2*Math.PI/180);
 const wm=wins.map(o=>{const x=new T.CanvasTexture(o.c);x.anisotropy=8;x.generateMipmaps=true;x.minFilter=T.LinearMipmapLinearFilter;
- const m=new T.Mesh(new T.PlaneGeometry(o.w,o.h),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...U,x:{value:x},fog:{value:0},bl:{value:0},op:{value:1},uw:{value:0},rc:{value:new T.Vector4(0,0,1,1)}},vertexShader:VS,
+ const m=new T.Mesh(new T.PlaneGeometry(o.w,o.h),new T.ShaderMaterial({defines:{SCENE:0},transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...U,x:{value:x},fog:{value:0},bl:{value:0},op:{value:1},uw:{value:0},rc:{value:new T.Vector4(0,0,1,1)}},vertexShader:VS,
  fragmentShader:COM+`uniform sampler2D x;uniform float fog,bl,op,uw;uniform vec4 rc;varying vec2 v;void main(){vec4 a=texture2D(x,rc.xy+v*rc.zw,bl);vec2 u=gl_FragCoord.xy/res;if(a.a<.01||(uw>.5&&surf(u)<=u.y))discard;vec3 c=a.rgb;float l=dot(c,vec3(.3,.6,.1));
  vec3 ic=mix(vec3(.03,.1,.32),vec3(.72,.94,1.),l);c=mix(c,hue*ic,frz);
  float d=surf(u)-u.y;vec3 wc=mix(vec3(.01,.07,.34),vec3(.55,.93,1.),pow(l,1.15));wc+=caus(v*vec2(2.6,1.8)+fog)*.45*vec3(.4,.85,1.);wc*=mix(.75,1.12,u.y);
  vec2 e=min(v,1.-v);wc+=smoothstep(.012,.0,min(e.x,e.y))*vec3(.3,.6,.7);
- wc=max(hue*mix(wc,vec3(.01,.22,.62),fog),0.);c=mix(c,wc,smoothstep(0.,.03,d));gl_FragColor=vec4(c,a.a*op);}`}));sc.add(m);return m});
+ wc=max(hue*mix(wc,vec3(.01,.22,.62),fog),0.);${each(s=>`wc=${s.id}_glass(a.rgb,l,v,fog);`)}c=mix(c,wc,smoothstep(0.,.03,d));gl_FragColor=vec4(c,a.a*op);}`}));sc.add(m);return m});
 
 /* ---------- UI helpers ---------- */
 const ui=document.getElementById('ui');
@@ -112,10 +119,10 @@ const M=scr(),IT=Object.keys(CAPS).map(n=>[n,'','']); // name, caption, and a te
 // the texts that are not drawn again with every set of data
 const words=()=>{IT.forEach(x=>x[1]=L(...CAPS[x[0]]));document.documentElement.lang=lang.code};words();
 const stack=el(M,'left:0;top:0;width:0;height:0;transform-origin:300px 540px');
-const wedgeR=el(stack,`width:2300px;height:240px;background:${RED};clip-path:polygon(0 12%,26% 12%,100% 44%,100% 50%,26% 100%,0 100%)`),wedge=el(stack,'width:2500px;height:240px;background:#fff;clip-path:polygon(0 0,24% 0,100% 46%,24% 94%,0 94%)');
+const wedgeR=el(stack,`width:2300px;height:240px;background:${RED};clip-path:polygon(0 12%,26% 12%,100% 44%,100% 50%,26% 100%,0 100%)`),wedge=el(stack,'width:2500px;height:240px;background:var(--paper);clip-path:polygon(0 0,24% 0,100% 46%,24% 94%,0 94%)');
 const its=IT.map(([n])=>el(stack,'left:0;top:0;font-size:100px;letter-spacing:-.02em',n));
 const cap=el(M,'left:1130px;top:700px;transform-origin:0 0');
-const capA=el(cap,'left:-14px;top:-12px;font-size:84px;color:#fff;background:var(--h04155a);padding:14px 34px 12px 20px;clip-path:polygon(16px 0,100% 0,calc(100% - 20px) 100%,0 100%)'),capB=el(cap,'left:-28px;top:84px;font-size:44px;line-height:1.25;color:var(--h04155a);background:#fff;max-width:620px;overflow:hidden;text-overflow:ellipsis;padding:0 26px 2px 20px;clip-path:polygon(12px 0,100% 0,calc(100% - 14px) 100%,0 100%)');
+const capA=el(cap,'left:-14px;top:-12px;font-size:84px;color:#fff;background:var(--h04155a);padding:14px 34px 12px 20px;clip-path:polygon(16px 0,100% 0,calc(100% - 20px) 100%,0 100%)'),capB=el(cap,'left:-28px;top:84px;font-size:44px;line-height:1.25;color:var(--h04155a);background:var(--paper);max-width:620px;overflow:hidden;text-overflow:ellipsis;padding:0 26px 2px 20px;clip-path:polygon(12px 0,100% 0,calc(100% - 14px) 100%,0 100%)');
 const clock=el(M,'left:1390px;top:70px;transform-origin:100% 0');
 el(clock,`left:0;top:0;font-size:230px;letter-spacing:-.03em;color:${NAVY};font-variant-numeric:tabular-nums`,'23:47');
 
@@ -136,7 +143,7 @@ const sr=['CPU','MEMORY','GPU','STORAGE','BATTERY'].map((n,i)=>{const g=el(S,`le
   l.forEach((v,i)=>v<0?end():run.push(i));const last=l.at(-1);end();gr[0].setAttribute('d',area);gr[1].setAttribute('d',line);gr[2].style.display=line&&last>=0?'':'none';gr[2].setAttribute('cx',270);gr[2].setAttribute('cy',y(last??0))},set(v,text,hot){this.v=v;put(de,text);num.style.color=b.style.background=hot?RED:NAVY}}});
 
 /* transition slabs */
-const TR=scr();const slabs=[CY,'#fff','var(--h0a3fd0)',NAVY].map(c=>el(TR,`background:${c}`,'','slab'));
+const TR=scr();const slabs=[CY,'var(--paper)','var(--h0a3fd0)',NAVY].map(c=>el(TR,`background:${c}`,'','slab'));
 const cur=el(ui,'left:0;top:0;width:26px;height:38px;background:#fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 2px 3px #0008);clip-path:polygon(0 0,0 82%,24% 64%,42% 100%,58% 92%,41% 58%,72% 58%)');
 
 /* ---------- timeline ---------- */
@@ -189,4 +196,5 @@ function render(t){
 function setSlabs(ts,dir=1){slabs.forEach((e,i)=>{const p=pr(ts,i*.045,TD-.09);e.style.display=ts<0||p<=0||p>=1?'none':'';e.style.transform=`translateX(${dir*mix(-3300,3300,p<.5?.5*(1-Math.pow(1-2*p,2.4)):.5+.5*Math.pow(2*p-1,2.4))}px) skewX(-16deg)`})}
 const X={title:sT,stack,cap,menu,words,IT,its,capB,clock,T,W,H,U,wins,wm,sc,cam,ren,ui,el,scr,TR,cur,M,S,sr,info,mix,pr,cl,outX,io,back,render,setSlabs,B,C,TD,RED,NAVY,CY,VS,COM};
 const m2=await import('./screens.js');m2.init(X);
-X.img=(kind,id)=>kind+'/'+id;look.wear({},U);window.X=X;window.render=render;window.DUR=DUR;window.ready=true;render(+Q.get('t')||0);
+X.img=(kind,id)=>kind+'/'+id;look.wear({theme:+Q.get('theme')||0},U);window.X=X; // the saved theme is in the address: its place is compiled before the first press of the key
+window.render=render;window.DUR=DUR;window.ready=true;render(+Q.get('t')||0);
