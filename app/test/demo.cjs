@@ -78,7 +78,9 @@ const raw = png => run('ffmpeg', ['-v', 'error', '-i', '-', '-vf', 'vflip', '-f'
   let frames = 0; const marks = [];
   const film = async (sec, still) => { for (let i = 0, n = Math.round(sec * FPS); i < n; i++) { if (!still) await tick(1e3 / FPS); const j = await pg.screenshot({ type: 'jpeg', quality: 94 }); if (!ff.stdin.write(j)) await new Promise(r => ff.stdin.once('drain', r)); frames++ } };
   const key = async (k, sec) => { await pg.keyboard.press(k); await real(30); await film(sec) };
-  const snap = async n => { marks.push(n + ' ' + (frames / FPS).toFixed(1)); await pg.screenshot({ path: path.join(out, n + '.png') }) };
+  const snap = async n => { marks.push(n + ' ' + (frames / FPS).toFixed(1)); await pg.screenshot({ path: path.join(out, n + '.png') });
+    // the same moment without text and panels: art.cjs uses it as a background
+    await pg.evaluate(() => ui.style.visibility = 'hidden'); await pg.screenshot({ path: path.join(out, n + '-clean.png') }); await pg.evaluate(() => ui.style.visibility = '') };
   const at = async id => { const v = await pg.evaluate(() => live.state.view); if (v != id) throw Error('expected ' + id + ', the page shows ' + v) };
 
   await film(.9, true);
