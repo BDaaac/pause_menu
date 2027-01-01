@@ -2,9 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,7 +16,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// everything the nine sections show, collected anew each time the menu opens
+// everything the sections show, collected anew each time the menu opens
 type winT struct {
 	Title string `json:"title"`
 	App   string `json:"app"`
@@ -43,6 +45,16 @@ type dataT struct {
 	Desks  []*deskT `json:"desks"`
 	Back   string   `json:"back"` // the window to return to
 	BackA  string   `json:"backApp"`
+	Mix    []mixT   `json:"mix"`
+	Media  []trackT `json:"media"`
+	Clips  []clipT  `json:"clips"`
+	Shelf  []fileT  `json:"shelf"`
+	Key    string   `json:"key"` // opens the menu
+	Upd    updT     `json:"upd"`
+	Events []eventT `json:"events"`
+	Notes  []noteT  `json:"notes"`
+	Hist   histT    `json:"hist"`
+	View   viewT    `json:"view"`
 	Took   []int64  `json:"took"` // ms spent on each part
 }
 
@@ -71,17 +83,25 @@ func collect(capt []winInfo, prev uintptr) {
 		var d dataT
 		d.Lang = langCode()
 		d.Host, _ = os.Hostname()
+		d.Clips, d.Key, d.Upd = clipList(), hotkey.String(), updates()
+		d.Events, d.Notes, d.Hist, d.View = events(), notes(), history(), view()
 		ps := processes()
 		ws := topWindows(ps)
 		var wg sync.WaitGroup
 		parts := []func(){
-			func() { withCOM(func() { d.Sound = readSound(0); d.Mic = readSound(1) }); d.Devs = devices(d.Sound) },
+			func() {
+				withCOM(func() { d.Sound = readSound(0); d.Mic = readSound(1) })
+				d.Devs = devices(d.Sound)
+			},
 			func() { withCOM(func() { d.Net = network() }) },
 			func() { d.Bright = brightness() },
 			func() { d.Files = downloads() },
 			func() { d.Agents = agents() },
 			func() { d.Apps = taskbarApps(ps, ws) },
 			func() { d.Desks = deskList() },
+			func() { d.Media = tracks(600 * time.Millisecond) },
+			func() { d.Shelf = shelf() },
+			func() { withCOM(func() { d.Mix = readMix(ps) }) },
 		}
 		d.Took = make([]int64, len(parts)+1)
 		for i, f := range parts {
@@ -145,8 +165,28 @@ func serveData(w http.ResponseWriter, r *http.Request, p string) bool {
 		reply(w, data)
 	case p == "load":
 		var s, m soundT
-		withCOM(func() { s, m = readSound(0), readSound(1) })
-		reply(w, map[string]any{"load": load.read(), "sound": s, "mic": m, "bright": brightness()})
+		var mix []mixT
+		play := make(chan []trackT, 1)
+		go func() { play <- tracks(2 * time.Second) }()
+		withCOM(func() { s, m, mix = readSound(0), readSound(1), readMix(processes()) })
+		reply(w, map[string]any{"load": load.read(), "sound": s, "mic": m, "bright": brightness(), "mix": mix, "media": keepMedia(<-play)})
+	case p == "media":
+		reply(w, keepMedia(tracks(2*time.Second)))
+	case strings.HasPrefix(p, "cover/"), strings.HasPrefix(p, "clip/"):
+		b := coverBytes(strings.TrimPrefix(p, "cover/"))
+		if n, err := strconv.Atoi(strings.TrimPrefix(p, "clip/")); err == nil && strings.HasPrefix(p, "clip/") {
+			if c := clipByID(n); c != nil {
+				b = c.thumb
+			}
+		}
+		t := http.DetectContentType(b)
+		if len(b) == 0 || !strings.HasPrefix(t, "image/") {
+			w.WriteHeader(404)
+			return true
+		}
+		w.Header().Set("Content-Type", t)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Write(b)
 	case strings.HasPrefix(p, "thumb/"):
 		n, _ := strconv.Atoi(p[6:])
 		if n < 0 || n >= slots {
@@ -160,6 +200,12 @@ func serveData(w http.ResponseWriter, r *http.Request, p string) bool {
 		}
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Write(b)
+	case strings.HasPrefix(p, "put/"):
+		if r.Method != "POST" {
+			w.WriteHeader(405)
+			return true
+		}
+		reply(w, put(p[4:], http.MaxBytesReader(w, r.Body, 1<<18)))
 	case strings.HasPrefix(p, "do/"):
 		if r.Method != "POST" {
 			w.WriteHeader(405)
@@ -177,6 +223,51 @@ func serveData(w http.ResponseWriter, r *http.Request, p string) bool {
 		return false
 	}
 	return true
+}
+
+// keepMedia remembers the players in the order the page shows them.
+func keepMedia(t []trackT) []trackT {
+	dataMu.Lock()
+	defer dataMu.Unlock()
+	data.Media = t
+	return t
+}
+
+// renew puts the changed shelf and history into the data of the page.
+func renew(done *bool) {
+	s, c := shelf(), clipList()
+	dataMu.Lock()
+	data.Shelf, data.Clips = s, c
+	dataMu.Unlock()
+	*done = true
+}
+
+// renewDiary puts the changed calendar and notes into the data of the page.
+func renewDiary() {
+	e, n := events(), notes()
+	dataMu.Lock()
+	data.Events, data.Notes = e, n
+	dataMu.Unlock()
+}
+
+// put saves a text the person has written.
+func put(what string, body io.Reader) map[string]any {
+	var id int64
+	note, ok := tr("Не удалось сохранить", "Could not save"), false
+	switch what {
+	case "event":
+		var e eventT
+		if json.NewDecoder(body).Decode(&e) == nil {
+			id, note, ok = putEvent(e, time.Now().Unix())
+		}
+	case "note":
+		var n noteT
+		if json.NewDecoder(body).Decode(&n) == nil {
+			id, note, ok = putNote(n)
+		}
+	}
+	renewDiary()
+	return map[string]any{"note": note, "ok": ok, "id": id}
 }
 
 func pickInt(c bool, a, b int) int {
@@ -203,6 +294,157 @@ func do(what string, i, a int, done *bool) string {
 			return tr("Яркость этого экрана нельзя менять отсюда", "The brightness of this screen cannot be changed from here")
 		}
 		return ""
+	case "appvol":
+		if i < 0 || i >= len(d.Mix) {
+			break
+		}
+		if !setAppVolume(d.Mix[i].Name, min(100, max(0, a))) {
+			return tr("Эта программа больше не звучит: ", "This program makes no sound any more: ") + d.Mix[i].Name
+		}
+		return ""
+	case "track":
+		if i < 0 || i >= len(d.Media) {
+			break
+		}
+		if t := d.Media[i]; !control(t.App, t.Title, a) {
+			return tr("Плеер не ответил: ", "The player did not answer: ") + t.App
+		}
+		*done = true
+		return ""
+	case "hotkey":
+		n, ok := changeKey(keyT{i, a})
+		*done = ok
+		k := hotkey.String()
+		dataMu.Lock()
+		data.Key = k
+		dataMu.Unlock()
+		return n
+	case "updates":
+		*done = changeSettings(func(s *settingsT) { s.NoUpdates = i != 1 })
+		u := updates()
+		dataMu.Lock()
+		data.Upd = u
+		dataMu.Unlock()
+		if !*done {
+			return tr("Не удалось сохранить", "Could not save")
+		}
+		return ""
+	case "update":
+		if updates().New != "" {
+			return open(releasePage, "")
+		}
+		v, ok := checkUpdate()
+		if !ok {
+			return tr("Нет связи с GitHub, попробуй позже", "GitHub does not answer, try again later")
+		}
+		u := updates()
+		dataMu.Lock()
+		data.Upd = u
+		dataMu.Unlock()
+		*done = true
+		if v != "" {
+			return tr("Вышла версия ", "There is a new version, ") + v
+		}
+		return tr("У тебя последняя версия, ", "You have the latest version, ") + version
+	case "shelf":
+		if i < 0 || i >= len(d.Shelf) {
+			break
+		}
+		f := d.Shelf[i]
+		if a == 4 {
+			if !shelfRemove(f.path) {
+				return tr("Не удалось сохранить", "Could not save")
+			}
+			renew(done)
+			return tr("Убрано с полки, сам файл на месте", "Off the shelf, the file itself is untouched")
+		}
+		if !exists(f.path) {
+			return tr("Этого файла уже нет на прежнем месте", "This file is no longer where it was")
+		}
+		switch c := fileClip(&clipT{files: []string{f.path}}); a {
+		case 0:
+			return open(f.path, "")
+		case 1:
+			return c.paste()
+		case 2:
+			if !c.put() {
+				return tr("Буфер обмена занят другой программой", "Another program is using the clipboard")
+			}
+			return tr("Скопировано: ", "Copied: ") + filepath.Base(f.path)
+		case 3:
+			return open("explorer.exe", `/select,"`+f.path+`"`)
+		}
+	case "clip":
+		if a == 4 {
+			dropClip(-1)
+			renew(done)
+			return tr("История стёрта", "The history is cleared")
+		}
+		c := clipByID(i)
+		if c == nil {
+			break
+		}
+		switch a {
+		case 0:
+			return c.paste()
+		case 1:
+			if !c.put() {
+				return tr("Буфер обмена занят другой программой", "Another program is using the clipboard")
+			}
+			return tr("Скопировано", "Copied")
+		case 2:
+			dropClip(i)
+			renew(done)
+			return tr("Запись убрана", "The record is removed")
+		case 3:
+			if c.Kind == "link" {
+				return open(strings.TrimSpace(c.full), "")
+			}
+			n, ok := shelfAdd(c.files...)
+			if ok {
+				renew(done)
+			}
+			return n
+		}
+	case "event":
+		*done = dropEvent(int64(i))
+		renewDiary()
+		if !*done {
+			return tr("Не удалось сохранить", "Could not save")
+		}
+		return tr("Событие удалено", "The event is deleted")
+	case "note":
+		n := slices.IndexFunc(d.Notes, func(n noteT) bool { return n.ID == int64(i) })
+		if n < 0 {
+			break
+		}
+		s := ""
+		switch a {
+		case 1:
+			if !(&clipT{Kind: "text", full: d.Notes[n].Text}).put() {
+				return tr("Буфер обмена занят другой программой", "Another program is using the clipboard")
+			}
+			return tr("Скопировано", "Copied")
+		case 2:
+			*done, s = changeNote(int64(i), func(*noteT) bool { return false }), tr("Заметка удалена", "The note is deleted")
+		case 3:
+			*done = changeNote(int64(i), func(n *noteT) bool { n.Pin = !n.Pin; return true })
+		}
+		renewDiary()
+		if !*done {
+			return tr("Не удалось сохранить", "Could not save")
+		}
+		return s
+	case "view":
+		*done = changeView(i, a)
+		v := view()
+		dataMu.Lock()
+		data.View = v
+		dataMu.Unlock()
+		if !*done {
+			return tr("Не удалось сохранить", "Could not save")
+		}
+		return ""
 	case "mute":
 		setMute(0, i == 1)
 		return ""
@@ -210,7 +452,7 @@ func do(what string, i, a int, done *bool) string {
 		setMute(1, i == 1)
 		return ""
 	case "lang":
-		*done = setLang(i == 1)
+		*done = setLang(i)
 		// names and actions are gathered in one language, so gather them again
 		mu.Lock()
 		capt := wins
@@ -244,6 +486,12 @@ func do(what string, i, a int, done *bool) string {
 			return tr("Этого файла уже нет", "This file is gone")
 		}
 		switch a {
+		case 3:
+			n, ok := shelfAdd(f.path)
+			if ok {
+				renew(done)
+			}
+			return n
 		case 0:
 			return open(f.path, "")
 		case 1:

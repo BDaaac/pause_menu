@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {L,lang} from './lang.js';
+import * as look from './look.js';
 const W=1920,H=1080,Q=new URLSearchParams(location.search);
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,k)=>a+(b-a)*k;
 const pr=(t,a,d)=>cl((t-a)/d);
@@ -34,8 +35,8 @@ const wins=[
 /* ---------- GL ---------- */
 const ren=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});
 const DPR=devicePixelRatio;ren.setPixelRatio(DPR);ren.setSize(W,H,false);ren.outputColorSpace=T.LinearSRGBColorSpace;
-const U={t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},res:{value:new T.Vector2(W*DPR,H*DPR)}};
-const COM=`uniform float t,line,tilt,frz,light,night,dep,live;uniform sampler2D shot;uniform vec2 res;uniform vec3 moon;
+const U={t:{value:0},line:{value:-.3},tilt:{value:0},frz:{value:0},light:{value:0},hue:{value:new T.Matrix3()},night:{value:0},live:{value:0},shot:{value:null},dep:{value:0},moon:{value:new T.Vector3(.72,.72,.2)},par:{value:new T.Vector2()},res:{value:new T.Vector2(W*DPR,H*DPR)}};
+const COM=`uniform float t,line,tilt,frz,light,night,dep,live;uniform sampler2D shot;uniform vec2 res,par;uniform vec3 moon;uniform mat3 hue;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 // integer corners: with float ones some GPUs hash a shared corner differently in neighbour cells, which shows as square seams
 float hi(ivec2 i){return h21(vec2(i));}
@@ -49,14 +50,17 @@ fragmentShader:COM+`varying vec2 v;
 vec3 wall(vec2 u){vec3 c=mix(vec3(.98,.72,.52),vec3(.33,.52,.82),smoothstep(.1,.95,u.y+.1*u.x));
  for(int i=0;i<4;i++){float f=float(i);float h=.62-f*.15+.09*sin(u.x*(2.2+f)+f*2.1)+.05*sin(u.x*(5.-f)+f);c=mix(c,mix(vec3(.93,.60,.50),vec3(.22,.17,.36),f/3.)*(.85+.25*smoothstep(h-.3,h,u.y)),smoothstep(h+.0015,h-.0015,u.y));}return c;}
 void main(){vec2 u=v,as=vec2(res.x/res.y,1.);
- vec3 w=live>.5?texture2D(shot,u).rgb:wall(u);float l=dot(w,vec3(.3,.6,.1));w=mix(w,mix(vec3(.02,.09,.3),vec3(.6,.9,1.),l),frz);
+ vec3 w=live>.5?texture2D(shot,u).rgb:wall(u);float l=dot(w,vec3(.3,.6,.1));w=mix(w,hue*mix(vec3(.02,.09,.3),vec3(.6,.9,1.),l),frz);
  float s=surf(u),d=s-u.y;
 
- vec3 nk=mix(vec3(.03,.13,.42),vec3(.005,.02,.12),smoothstep(.35,1.,u.y));
+ // the picture of the desktop never moves, everything that is far away in the water moves a little with the look
+ u+=par*.004;
+ // costly parts are computed only where they can be seen
+ if(night>0.){vec3 nk=mix(vec3(.03,.13,.42),vec3(.005,.02,.12),smoothstep(.35,1.,u.y));
  vec2 sg=u*as*46.;float sh=h21(floor(sg));nk+=step(.955,sh)*smoothstep(.10+.08*fract(sh*91.),.0,length(fract(sg)-.5))*vec3(.6,.85,1.)*(.6+.4*sin(t*2.+sh*90.));
  vec2 nm=(u-moon.xy)*as;float nr=length(nm);nk+=vec3(.05,.35,.75)*exp(-max(nr-moon.z,0.)*5.)*.8;
  {vec2 mm=nm/max(moon.z,.01);float cr=fb(mm*1.9+vec2(3.3,1.2))+.35*(fb(mm*6.+2.)-.5);nk=mix(nk,mix(vec3(.66,.88,.98),vec3(.95,.995,1.),smoothstep(.30,.62,cr)),smoothstep(moon.z+.0025,moon.z-.0025,nr));}
- w=mix(w,nk,night);vec3 c=w;
+ w=mix(w,hue*nk,night);}vec3 c=w;
  if(d>0.){
   float y=u.y-dep;
   vec3 dk=mix(vec3(.005,.02,.13),vec3(.0,.16,.55),smoothstep(-.1,.75,y));dk=mix(dk,vec3(.03,.50,.90),smoothstep(.55,1.15,y+.18*(u.x-.5)));
@@ -64,7 +68,7 @@ void main(){vec2 u=v,as=vec2(res.x/res.y,1.);
   vec3 wa=mix(dk,lt,light);
   // caustic net seen in perspective on the ceiling of water
   float pz=1./(1.25-y);vec2 cp=vec2((u.x-.5)*as.x*pz*2.2,pz*3.2);
-  float ca=caus(cp)*smoothstep(.5,1.,y);wa+=ca*mix(vec3(.12,.5,.7)*.8,vec3(.3),light);
+  float ca=y>.5?caus(cp)*smoothstep(.5,1.,y):0.;wa+=ca*mix(vec3(.12,.5,.7)*.8,vec3(.3),light);
   // god rays
   vec2 o=vec2(moon.x,1.35),q=(u-o)*as;float an=atan(q.x,-q.y);
   float ry=pow(fb(vec2(an*9.,t*.18)),2.)*1.8*pow(ns(vec2(an*26.+3.,t*.3)),1.3);
@@ -72,16 +76,16 @@ void main(){vec2 u=v,as=vec2(res.x/res.y,1.);
   // moon, bent by water
   vec2 m=(u-moon.xy)*as;m.x+=.0022*sin(u.y*85.+t*2.2)*smoothstep(-moon.z,moon.z,-m.y+.05);
   float r=length(m),md=smoothstep(moon.z+.0025,moon.z-.0025,r);
-  vec2 mm=m/max(moon.z,.01);float cr=fb(mm*1.9+vec2(3.3,1.2))+.35*(fb(mm*6.+2.)-.5);vec3 mc=mix(vec3(.66,.88,.98),vec3(.95,.995,1.),smoothstep(.30,.62,cr));
+  vec3 mc=vec3(0.);if(md>0.){vec2 mm=m/max(moon.z,.01);float cr=fb(mm*1.9+vec2(3.3,1.2))+.35*(fb(mm*6.+2.)-.5);mc=mix(vec3(.66,.88,.98),vec3(.95,.995,1.),smoothstep(.30,.62,cr));
   for(int i=0;i<16;i++){float f=float(i);vec2 cc=(vec2(h21(vec2(f,2.3)),h21(vec2(f,7.9)))-.5)*1.7;float cq=.025+.075*pow(h21(vec2(f,4.4)),2.),dc=length(mm-cc);mc*=1.-.13*smoothstep(cq,cq*.55,dc);mc+=.07*smoothstep(cq*.35,0.,abs(dc-cq))*smoothstep(-.3,.6,dot(normalize(mm-cc+1e-4),vec2(-.6,-.8)));}
-  mc*=mix(vec3(1.),vec3(.62,.86,1.),pow(min(1.,length(mm)),4.));
+  mc*=mix(vec3(1.),vec3(.62,.86,1.),pow(min(1.,length(mm)),4.));}
   wa+=mix(vec3(.05,.5,.9)*.55,vec3(.0),light)*exp(-max(r-moon.z,0.)*7.)*(1.-night);wa+=night*vec3(.35,.75,.9)*exp(-abs(u.x-moon.x)*9.)*smoothstep(.0,.42,u.y)*pow(ns(vec2(u.x*14.,u.y*60.-t)),2.)*.9;
   wa=mix(wa,mc,md*mix(1.,.55,light)*(1.-night));
   // bubbles
-  for(int i=0;i<3;i++){float f=float(i),sc=7.+f*6.;vec2 g=u*as*sc+vec2(f*3.7,-t*(1.1+f*.5));vec2 id=floor(g);float k=h21(id+f*17.);if(k>.80){vec2 e=fract(g)-.5-vec2(.25*sin(t*2.+k*40.),(h21(id+3.)-.5)*.5);float rr=.03+.10*h21(id+9.),dd=length(e);
+  for(int i=0;i<3;i++){float f=float(i),sc=7.+f*6.;vec2 g=(u+par*(.020-.006*f))*as*sc+vec2(f*3.7,-t*(1.1+f*.5));vec2 id=floor(g);float k=h21(id+f*17.);if(k>.80){vec2 e=fract(g)-.5-vec2(.25*sin(t*2.+k*40.),(h21(id+3.)-.5)*.5);float rr=.03+.10*h21(id+9.),dd=length(e);
     float ring=smoothstep(rr,rr-.02,dd)*(.25+.75*smoothstep(rr*.45,rr,dd));wa+=ring*mix(vec3(.35,.75,.95),vec3(.45),light)*.55;}}
-  c=wa;
-  c=mix(c,vec3(.45,.92,1.),smoothstep(.05,.0,d)*.8);
+  c=max(hue*wa,0.);
+  c=mix(c,hue*vec3(.45,.92,1.),smoothstep(.05,.0,d)*.8);
  }
  c=mix(c,vec3(1.),smoothstep(.006,.003,abs(d)));
  gl_FragColor=vec4(c+(h21(gl_FragCoord.xy)-.5)/200.,1.);}`}));
@@ -91,27 +95,27 @@ const fov=40,cam=new T.PerspectiveCamera(fov,W/H,10,8000);cam.position.z=H/2/Mat
 const wm=wins.map(o=>{const x=new T.CanvasTexture(o.c);x.anisotropy=8;x.generateMipmaps=true;x.minFilter=T.LinearMipmapLinearFilter;
  const m=new T.Mesh(new T.PlaneGeometry(o.w,o.h),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...U,x:{value:x},fog:{value:0},bl:{value:0},op:{value:1},uw:{value:0},rc:{value:new T.Vector4(0,0,1,1)}},vertexShader:VS,
  fragmentShader:COM+`uniform sampler2D x;uniform float fog,bl,op,uw;uniform vec4 rc;varying vec2 v;void main(){vec4 a=texture2D(x,rc.xy+v*rc.zw,bl);vec2 u=gl_FragCoord.xy/res;if(a.a<.01||(uw>.5&&surf(u)<=u.y))discard;vec3 c=a.rgb;float l=dot(c,vec3(.3,.6,.1));
- vec3 ic=mix(vec3(.03,.1,.32),vec3(.72,.94,1.),l);c=mix(c,ic,frz);
+ vec3 ic=mix(vec3(.03,.1,.32),vec3(.72,.94,1.),l);c=mix(c,hue*ic,frz);
  float d=surf(u)-u.y;vec3 wc=mix(vec3(.01,.07,.34),vec3(.55,.93,1.),pow(l,1.15));wc+=caus(v*vec2(2.6,1.8)+fog)*.45*vec3(.4,.85,1.);wc*=mix(.75,1.12,u.y);
  vec2 e=min(v,1.-v);wc+=smoothstep(.012,.0,min(e.x,e.y))*vec3(.3,.6,.7);
- wc=mix(wc,vec3(.01,.22,.62),fog);c=mix(c,wc,smoothstep(0.,.03,d));gl_FragColor=vec4(c,a.a*op);}`}));sc.add(m);return m});
+ wc=max(hue*mix(wc,vec3(.01,.22,.62),fog),0.);c=mix(c,wc,smoothstep(0.,.03,d));gl_FragColor=vec4(c,a.a*op);}`}));sc.add(m);return m});
 
 /* ---------- UI helpers ---------- */
 const ui=document.getElementById('ui');
 const el=(p,css,html='',cls='a')=>{const e=document.createElement('div');e.className=cls;e.style.cssText=css;e.innerHTML=html;p.appendChild(e);return e};
 const scr=()=>el(ui,'','','scr');
-const RED='#ff2f55',NAVY='#04155a',CY='#5fe3ff';
+const RED='var(--red)',NAVY='var(--h04155a)',CY='var(--h5fe3ff)';
 
 /* main */
-const CAPS={STATUS:['Характеристики','Vitals'],INVENTORY:['Загрузки','Downloads'],EQUIPMENT:['Устройства','Devices'],SKILLS:['Программы','Programs'],PARTY:['ИИ-помощники','AI assistants'],MAP:['Открытые окна','Open windows'],SAVE:['Рабочее место','Workspaces'],SYSTEM:['Звук, экран, сеть','Sound, screen, network'],RETURN:['Назад к работе','Back to work']};
+const CAPS={STATUS:['Характеристики','Vitals'],INVENTORY:['Загрузки','Downloads'],EQUIPMENT:['Устройства','Devices'],SKILLS:['Программы','Programs'],PARTY:['ИИ-помощники','AI assistants'],MAP:['Открытые окна','Open windows'],MUSIC:['Сейчас играет','Now playing'],CALENDAR:['События','Events'],NOTES:['Заметки','Notes'],SAVE:['Рабочее место','Workspaces'],SYSTEM:['Звук и настройки','Sound and settings'],RETURN:['Назад к работе','Back to work']};
 const M=scr(),IT=Object.keys(CAPS).map(n=>[n,'','']); // name, caption, and a text that comes from the data
 // the texts that are not drawn again with every set of data
-const words=()=>{IT.forEach(x=>x[1]=L(...CAPS[x[0]]));document.documentElement.lang=lang.en?'en':'ru'};words();
+const words=()=>{IT.forEach(x=>x[1]=L(...CAPS[x[0]]));document.documentElement.lang=lang.code};words();
 const stack=el(M,'left:0;top:0;width:0;height:0;transform-origin:300px 540px');
 const wedgeR=el(stack,`width:2300px;height:240px;background:${RED};clip-path:polygon(0 12%,26% 12%,100% 44%,100% 50%,26% 100%,0 100%)`),wedge=el(stack,'width:2500px;height:240px;background:#fff;clip-path:polygon(0 0,24% 0,100% 46%,24% 94%,0 94%)');
 const its=IT.map(([n])=>el(stack,'left:0;top:0;font-size:100px;letter-spacing:-.02em',n));
 const cap=el(M,'left:1130px;top:700px;transform-origin:0 0');
-const capA=el(cap,'left:-14px;top:-12px;font-size:84px;color:#fff;background:#04155a;padding:14px 34px 12px 20px;clip-path:polygon(16px 0,100% 0,calc(100% - 20px) 100%,0 100%)'),capB=el(cap,'left:-28px;top:84px;font-size:44px;line-height:1.25;color:#04155a;background:#fff;padding:0 26px 2px 20px;clip-path:polygon(12px 0,100% 0,calc(100% - 14px) 100%,0 100%)');
+const capA=el(cap,'left:-14px;top:-12px;font-size:84px;color:#fff;background:var(--h04155a);padding:14px 34px 12px 20px;clip-path:polygon(16px 0,100% 0,calc(100% - 20px) 100%,0 100%)'),capB=el(cap,'left:-28px;top:84px;font-size:44px;line-height:1.25;color:var(--h04155a);background:#fff;max-width:620px;overflow:hidden;text-overflow:ellipsis;padding:0 26px 2px 20px;clip-path:polygon(12px 0,100% 0,calc(100% - 14px) 100%,0 100%)');
 const clock=el(M,'left:1390px;top:70px;transform-origin:100% 0');
 el(clock,`left:0;top:0;font-size:230px;letter-spacing:-.03em;color:${NAVY};font-variant-numeric:tabular-nums`,'23:47');
 
@@ -123,13 +127,16 @@ const sHost=el(sl,`left:0;top:0;font-size:92px;color:${NAVY}`,'WINDOWS');el(sl,`
 const put=(e,h)=>{if(e.html!=h)e.innerHTML=e.html=h};
 const info=(host,lv,up)=>{if(sHost.html!=host){put(sHost,host);sHost.style.transform='';const w=sHost.offsetWidth;if(w>560)sHost.style.transform=`scale(${560/w})`}put(sLv,String(lv));put(sUp,up)};
 const sr=['CPU','MEMORY','GPU','STORAGE','BATTERY'].map((n,i)=>{const g=el(S,`left:${1010-i*34}px;top:${96+i*180}px;width:800px;height:150px`);
- el(g,`left:0;top:20px;font-size:88px;color:${NAVY}`,n);const de=el(g,'left:2px;top:101px;font-size:28px;color:#0b3f9c;max-width:290px;overflow:hidden;text-overflow:ellipsis','','a sm');
+ el(g,`left:0;top:20px;font-size:88px;color:${NAVY}`,n);const de=el(g,'left:2px;top:101px;font-size:28px;color:var(--h0b3f9c);max-width:290px;overflow:hidden;text-overflow:ellipsis','','a sm');
  const num=el(g,'right:0;top:0;font-size:168px;letter-spacing:-.03em;font-variant-numeric:tabular-nums');
  el(g,'left:300px;top:100px;width:270px;height:26px;background:#ffffffb0;transform:skewX(-24deg)');const b=el(g,'left:300px;top:100px;height:26px;transform:skewX(-24deg)');
- return{g,num,b,v:-1,w:0,set(v,text,hot){this.v=v;put(de,text);num.style.color=b.style.background=hot?RED:NAVY}}});
+ // the last hour: a line on a fixed scale from 0 to 100%, the newest value at the right edge; gaps where there is no data
+ const gr=el(g,'left:294px;top:10px;width:270px;height:84px;transform:skewX(-10deg);transform-origin:50% 100%','<svg viewBox="0 0 270 84" width="270" height="84" style="overflow:visible;display:block"><path fill="var(--h1560e0)" opacity=".28"/><path fill="none" stroke="var(--h04155a)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle r="5" fill="var(--h04155a)"/></svg>').firstChild.children;
+ return{g,num,b,v:-1,w:0,graph(a){const n=180,l=a.slice(-n),x=i=>270-(l.length-1-i)*270/(n-1),y=v=>82-v*.8;let line='',area='',run=[];const end=()=>{if(run.length>1){const p=run.map(i=>`${x(i).toFixed(1)} ${y(l[i]).toFixed(1)}`).join('L');line+='M'+p;area+=`M${x(run[0]).toFixed(1)} 84L${p}L${x(run.at(-1)).toFixed(1)} 84Z`}run=[]};
+  l.forEach((v,i)=>v<0?end():run.push(i));const last=l.at(-1);end();gr[0].setAttribute('d',area);gr[1].setAttribute('d',line);gr[2].style.display=line&&last>=0?'':'none';gr[2].setAttribute('cx',270);gr[2].setAttribute('cy',y(last??0))},set(v,text,hot){this.v=v;put(de,text);num.style.color=b.style.background=hot?RED:NAVY}}});
 
 /* transition slabs */
-const TR=scr();const slabs=[CY,'#fff','#0a3fd0',NAVY].map(c=>el(TR,`background:${c}`,'','slab'));
+const TR=scr();const slabs=[CY,'#fff','var(--h0a3fd0)',NAVY].map(c=>el(TR,`background:${c}`,'','slab'));
 const cur=el(ui,'left:0;top:0;width:26px;height:38px;background:#fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 2px 3px #0008);clip-path:polygon(0 0,0 82%,24% 64%,42% 100%,58% 92%,41% 58%,72% 58%)');
 
 /* ---------- timeline ---------- */
@@ -137,14 +144,14 @@ export const DUR=9.7;
 const T0=.8,B=4.9,C=7.6,TD=.62;
 const KEYS=[[2.7,1],[2.95,2],[3.18,1],[3.4,0]];
 function menu(t,sel,si,lk){
- const sz=IT.map((_,i)=>84+128*Math.exp(-Math.pow(i-sel,2)/.42)),hs=sz.map(s=>s*.80+13);
+ const sz=IT.map((_,i)=>58+140*Math.exp(-Math.pow(i-sel,2)/.42)),hs=sz.map(s=>s*.80+13);
  let acc=0;const ys=hs.map(h=>{const y=acc+h/2;acc+=h});let yc=0,y0=0;hs.forEach((h,i)=>{ys[i]=y0+h/2;y0+=h});
  const y1=540-y0/2;
  stack.style.transform=`rotate(${mix(-26,-9,outX(pr(t,1.45,1)))+.5*Math.sin(t*.9)}deg)`;
  its.forEach((e,i)=>{const near=Math.exp(-Math.pow(i-sel,2)/.42),p=outX(pr(t,1.45+i*.05,.6)),tilt=(i%2?1.6:-1.3)*(1-near);
-  const x=150+[10,64,0,86,30,70,16,64,0][i]*(1-near)+near*40;
+  const x=150+[10,64,0,80,30,64,8,52,20,70,44,0][i]*(1-near)+near*40;
   e.style.transform=`translate(${mix(-1000,x,p)}px,${y1+ys[i]-40}px) rotate(${tilt}deg) scale(${sz[i]/100}) skewX(${mix(-40,0,p)}deg)`;
-  e.style.color=near>.5?NAVY:`rgb(${mix(70,150,(i%3)/2)|0},${mix(196,236,(i%3)/2)|0},255)`;e.style.zIndex=near>.5?3:1});
+  e.style.color=near>.5?NAVY:['var(--h46c4ff)','var(--h6ed8ff)','var(--h96ecff)'][i%3];e.style.zIndex=near>.5?3:1});
  const fl=Math.floor(cl(sel,0,IT.length-1)),yy=y1+mix(ys[fl],ys[Math.min(IT.length-1,fl+1)],sel-fl),pw=outX(pr(t,2,.5)),kick=1-outX(pr(t,lk,.35));
  wedge.style.transform=`translate(${-660}px,${yy-116}px) scaleX(${pw*(1-.25*kick)})`;wedgeR.style.transform=`translate(-660px,${yy-88}px) rotate(${2.2+4*kick}deg) scaleX(${pw*.93})`;
  wedge.style.zIndex=2;wedgeR.style.zIndex=1;
@@ -180,6 +187,6 @@ function render(t){
 }
 
 function setSlabs(ts,dir=1){slabs.forEach((e,i)=>{const p=pr(ts,i*.045,TD-.09);e.style.display=ts<0||p<=0||p>=1?'none':'';e.style.transform=`translateX(${dir*mix(-3300,3300,p<.5?.5*(1-Math.pow(1-2*p,2.4)):.5+.5*Math.pow(2*p-1,2.4))}px) skewX(-16deg)`})}
-const X={menu,words,IT,its,capB,clock,T,W,H,U,wins,wm,sc,cam,ren,ui,el,scr,TR,cur,M,S,sr,info,mix,pr,cl,outX,io,back,render,setSlabs,B,C,TD,RED,NAVY,CY,VS,COM};
+const X={title:sT,stack,cap,menu,words,IT,its,capB,clock,T,W,H,U,wins,wm,sc,cam,ren,ui,el,scr,TR,cur,M,S,sr,info,mix,pr,cl,outX,io,back,render,setSlabs,B,C,TD,RED,NAVY,CY,VS,COM};
 const m2=await import('./screens.js');m2.init(X);
-window.X=X;window.render=render;window.DUR=DUR;window.ready=true;render(+Q.get('t')||0);
+X.img=(kind,id)=>kind+'/'+id;look.wear({},U);window.X=X;window.render=render;window.DUR=DUR;window.ready=true;render(+Q.get('t')||0);

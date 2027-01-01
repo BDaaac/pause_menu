@@ -16,33 +16,33 @@ import (
 
 var cyr = regexp.MustCompile(`\p{Cyrillic}`)
 
-func TestStartsEnglish(t *testing.T) {
+func TestStartLang(t *testing.T) {
 	for _, c := range []struct {
 		chosen string
 		id     uint16
-		want   bool
+		want   string
 	}{
-		{"", 0x0419, false}, {"", 0x043f, false}, {"", 0x0423, false}, // Windows in Russian, Kazakh, Belarusian
-		{"", 0x0409, true}, {"", 0x0809, true}, {"", 0x0407, true}, // English (US, UK), German
-		{"en", 0x0419, true}, {"ru", 0x0409, false}, {"??", 0x0419, false},
+		{"", 0x0419, "ru"}, {"", 0x043f, "ru"}, {"", 0x0423, "ru"}, // Windows in Russian, Kazakh, Belarusian
+		{"", 0x0409, "en"}, {"", 0x0809, "en"}, {"", 0x0407, "en"}, // English (US, UK), German
+		{"", 0x0804, "zh"}, {"", 0x0404, "zh"}, {"", 0x0411, "ja"}, {"", 0x0412, "ko"},
+		{"en", 0x0419, "en"}, {"ru", 0x0409, "ru"}, {"ja", 0x0419, "ja"}, {"??", 0x0419, "ru"},
 	} {
-		if got := startsEnglish(c.chosen, c.id); got != c.want {
-			t.Errorf("startsEnglish(%q, %#x) = %v", c.chosen, c.id, got)
+		if got := langs[startLang(c.chosen, c.id)]; got != c.want {
+			t.Errorf("startLang(%q, %#x) = %v", c.chosen, c.id, got)
 		}
 	}
 }
 
 func TestSetLangIsRemembered(t *testing.T) {
 	t.Setenv("USERPROFILE", t.TempDir())
-	defer english.Store(english.Load())
-	for _, en := range []bool{true, false} {
-		if !setLang(en) {
+	defer langNow.Store(langNow.Load())
+	for n, code := range langs {
+		if !setLang(n) {
 			t.Fatal("not saved")
 		}
-		english.Store(!en)
-		initLang()
-		if english.Load() != en {
-			t.Errorf("chosen english=%v, after a restart %v", en, english.Load())
+		langNow.Store(int32((n + 1) % len(langs)))
+		if initLang(); langCode() != code {
+			t.Errorf("chosen %s, after a restart %s", code, langCode())
 		}
 	}
 }
@@ -50,7 +50,7 @@ func TestSetLangIsRemembered(t *testing.T) {
 // The way the page does it: ask for the other language, then take the data again. Runs on the real Windows.
 func TestSwitchLanguage(t *testing.T) {
 	t.Setenv("USERPROFILE", t.TempDir())
-	defer english.Store(english.Load())
+	defer langNow.Store(langNow.Load())
 	collect(nil, 0) // fills the caches, as at the start of the program
 	<-dataOK
 	call := func(method, p string, v any) {
@@ -62,7 +62,7 @@ func TestSwitchLanguage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, c := range []struct{ p, lang, start string }{{"do/lang?i=1", "en", "Start"}, {"do/lang?i=0", "ru", "Запустить"}} {
+	for _, c := range []struct{ p, lang, start string }{{"do/lang?i=1", "en", "Start"}, {"do/lang?i=3", "ja", "起動"}, {"do/lang?i=0", "ru", "Запустить"}} {
 		began := time.Now()
 		var r struct {
 			OK   bool
@@ -133,11 +133,75 @@ func TestEveryTextHasEnglish(t *testing.T) {
 	}
 }
 
+// Every English text has a Chinese, a Japanese and a Korean version in web/texts.json, with the same inserted values.
+func TestEveryTextHasEveryLanguage(t *testing.T) {
+	str := `"((?:[^"\\]|\\.)*)"`
+	one := `(?:'((?:[^'\\]|\\.)*)'|` + "`((?:[^`\\\\]|\\\\.)*)`)"
+	inGo := regexp.MustCompile(`(?:\btr\(|\{)\s*` + str + `\s*,\s*` + str + `\s*[,)}]`)
+	inPage := regexp.MustCompile(`(?:\bL\(|\[)\s*` + one + `\s*,\s*` + one)
+	count := regexp.MustCompile(`\bpl\([^']*'[^']*','[^']*','[^']*','([^']*)'`)
+	value := regexp.MustCompile(`\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}`)
+	seen := map[string]string{}
+	add := func(s, f string) {
+		s = strings.NewReplacer(`\n`, "\n", `\'`, "'", `\"`, `"`).Replace(s)
+		n := 0
+		seen[value.ReplaceAllStringFunc(s, func(string) string { n++; return "{" + itoa(n) + "}" })] = f
+	}
+	files, _ := filepath.Glob("*.go")
+	page, _ := filepath.Glob("web/*.js")
+	for _, f := range append(files, page...) {
+		b, _ := os.ReadFile(f)
+		switch {
+		case strings.HasSuffix(f, "_test.go"), strings.HasSuffix(f, "lang.js"):
+		case strings.HasSuffix(f, ".go"):
+			for _, m := range inGo.FindAllStringSubmatch(string(b), -1) {
+				if cyr.MatchString(m[1]) {
+					add(m[2], f)
+				}
+			}
+		default:
+			for _, m := range inPage.FindAllStringSubmatch(string(b), -1) {
+				if (cyr.MatchString(m[1]+m[2]) || m[1]+m[2] == "" && m[3] == " open") && !strings.Contains(m[4], "FPS") {
+					add(m[3]+m[4], f)
+				}
+			}
+			for _, m := range count.FindAllStringSubmatch(string(b), -1) {
+				add("#"+m[1], f)
+			}
+		}
+	}
+	if len(seen) < 300 {
+		t.Fatal("only ", len(seen), " texts were found in the code")
+	}
+	holes := regexp.MustCompile(`\{\d?\}`)
+	for s, f := range seen {
+		x := texts()[s]
+		if x == nil {
+			t.Errorf("%s: no translation of %q", f, s)
+			continue
+		}
+		for i, y := range x[1:] {
+			if y == "" || cyr.MatchString(y) {
+				t.Errorf("%s: %q in %s is %q", f, s, langs[i+2], y)
+			}
+			if a, b := len(holes.FindAllString(s, -1)), len(holes.FindAllString(y, -1)); a != b && s[0] != '#' || s[0] == '#' && b != 1 {
+				t.Errorf("%s: %q in %s has other inserted values: %q", f, s, langs[i+2], y)
+			}
+		}
+	}
+	for s := range texts() {
+		if seen[s] == "" {
+			t.Errorf("%q is translated, but the code has no such text", s)
+		}
+	}
+	t.Logf("%d texts", len(seen))
+}
+
 // The same for the page: in a line with Russian text every such text is inside L('…','…') or a pair ['…','…'].
 func TestEveryPageTextHasEnglish(t *testing.T) {
 	pairs := regexp.MustCompile("(?:L\\(|\\[)(?:'[^']*'|`[^`]*`),(?:'[^'\\p{Cyrillic}]+'|`[^`\\p{Cyrillic}]+`)" +
 		`|pl\([^']*'[^']*','[^']*','[^']*','[^'\p{Cyrillic}]+'\)`) // pl(n, one, two, many, English)
-	for _, f := range []string{"screens.js", "live.js", "main.js"} {
+	for _, f := range []string{"music.js", "calendar.js", "notes.js", "edit.js", "look.js", "screens.js", "live.js", "main.js"} {
 		b, err := os.ReadFile(filepath.Join("web", f))
 		if err != nil {
 			t.Fatal(err)

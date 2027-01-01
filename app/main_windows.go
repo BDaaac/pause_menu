@@ -72,6 +72,8 @@ const (
 	wmApp    = 0x8000
 	appShown = wmApp + 1
 	appHide  = wmApp + 2
+	appTray  = wmApp + 3
+	appKey   = wmApp + 4
 	offX     = -32000
 )
 
@@ -324,6 +326,15 @@ func openMenu() {
 		pending.Store(false)
 		return
 	}
+	// opened from the icon near the clock: the window in use is the one under the taskbar
+	var cls [64]uint16
+	u32.NewProc("GetClassNameW").Call(prevFg, uintptr(unsafe.Pointer(&cls[0])), 64)
+	switch windows.UTF16ToString(cls[:]) {
+	case "PauseMenuOverlay", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland":
+		if prevFg = 0; len(wins) > 0 {
+			prevFg = wins[0].hwnd
+		}
+	}
 	collect(wins, prevFg)
 	place(offX, false)
 	id := session.Add(1)
@@ -397,6 +408,17 @@ func wndProc(h, m, w, l uintptr) uintptr {
 	case appHide:
 		hide()
 		return 0
+	case appTray:
+		trayEvent(uint32(l) & 0xffff)
+		return 0
+	case appKey:
+		if setKey(keyT{int(w), int(l)}) {
+			return 1
+		}
+		return 0
+	case 0x031D: // WM_CLIPBOARDUPDATE
+		clipChanged()
+		return 0
 	case 0x0005: // WM_SIZE
 		if web != nil && web.GetController() != nil {
 			web.Resize()
@@ -415,6 +437,10 @@ func wndProc(h, m, w, l uintptr) uintptr {
 		if open.Load() {
 			askClose()
 		}
+		return 0
+	}
+	if m == uintptr(taskbarBack) && m != 0 {
+		trayShow(0)
 		return 0
 	}
 	r, _, _ := u32.NewProc("DefWindowProcW").Call(h, m, w, l)
@@ -471,6 +497,9 @@ func serve() (string, error) {
 				send(w, nil)
 			}
 		default:
+			if filmed(w, r, p) {
+				return
+			}
 			if strings.HasSuffix(p, ".js") {
 				w.Header().Set("Content-Type", "text/javascript")
 			}
@@ -495,8 +524,15 @@ func main() {
 		dumpData(os.Args[2])
 		return
 	}
-	quiet := len(os.Args) == 2 && os.Args[1] == "-quiet" // started together with Windows: speak only if something is not as usual
-	if _, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr("PauseMenuSingle")); err == windows.ERROR_ALREADY_EXISTS {
+	if len(os.Args) >= 3 && os.Args[1] == "-film" {
+		startFilm(os.Args[2:])
+	}
+	quiet := film != "" || len(os.Args) == 2 && os.Args[1] == "-quiet" // started together with Windows: speak only if something is not as usual
+	one := "PauseMenuSingle"
+	if film != "" {
+		one = "PauseMenuFilm" // the usual PAUSE may go on working
+	}
+	if _, err := windows.CreateMutex(nil, false, windows.StringToUTF16Ptr(one)); err == windows.ERROR_ALREADY_EXISTS {
 		if !quiet {
 			box(tr("PAUSE уже запущена.", "PAUSE is already running."), 0x40)
 		}
@@ -522,19 +558,20 @@ func main() {
 		box(tr("Не удалось создать окно.", "Could not create the window."), 0x10)
 		return
 	}
-	hk := u32.NewProc("RegisterHotKey")
+	keys := defKeys
+	if k := loadSettings().Key; k != nil && k.fits() {
+		keys = append([]keyT{*k}, keys...)
+	}
 	key := ""
-	for i, c := range []struct {
-		mod, vk uintptr
-		name    string
-	}{
-		{0x4001, 0xC0, tr("Alt + Ё (клавиша под Esc)", "Alt + ` (the key under Esc)")}, // VK_OEM_3, the same key as ~
-		{0x4001, 0x20, tr("Alt + Пробел", "Alt + Space")},
-		{0x4003, 0x20, tr("Ctrl + Alt + Пробел", "Ctrl + Alt + Space")},
-		{0x4006, 0x20, tr("Ctrl + Shift + Пробел", "Ctrl + Shift + Space")},
-	} {
-		if ok, _, _ := hk.Call(hwndMain, 1, c.mod, c.vk); ok != 0 {
-			key = c.name
+	if film != "" {
+		keys, key = nil, "film"
+	}
+	for i, k := range keys {
+		if k.register() {
+			hotkey, key = k, k.String()
+			if k == defKeys[0] {
+				key += tr(" (клавиша под Esc)", " (the key under Esc)")
+			}
 			quiet = quiet && i == 0 // another key than usual: say which
 			break
 		}
@@ -543,16 +580,32 @@ func main() {
 		box(tr("Все варианты горячей клавиши заняты другими программами.", "Other programs have taken every hotkey PAUSE can use."), 0x10)
 		return
 	}
-	hk.Call(hwndMain, 2, 0x4003, 0x51)
+	u32.NewProc("RegisterHotKey").Call(hwndMain, 2, 0x4003, 0x51)
+	tb, _, _ := u32.NewProc("RegisterWindowMessageW").Call(s16("TaskbarCreated"))
+	taskbarBack = uint32(tb)
+	if film == "" {
+		trayShow(0)
+		defer trayShow(2)
+		watchClipboard()
+		go watchUpdates()
+		go watchEvents()
+		go watchLoad()
+	}
 	collect(nil, 0) // fills the caches, so that the first opening is quick
 
 	ed := edge.NewChromium()
 	ed.DataPath = filepath.Join(os.Getenv("LOCALAPPDATA"), "PauseMenu")
+	if film != "" {
+		ed.DataPath = filepath.Join(os.TempDir(), "PauseMenuFilm")
+	}
 	ready := false
 	ed.MessageCallback = func(m string) {
 		switch {
 		case m == "ready" && !ready:
 			ready = true
+			if film != "" {
+				time.AfterFunc(filmWait, func() { u32.NewProc("PostMessageW").Call(hwndMain, 0x0312, 1, 0) })
+			}
 			if quiet {
 				return
 			}
@@ -563,6 +616,9 @@ func main() {
 			u32.NewProc("PostMessageW").Call(hwndMain, appShown, uintptr(n), 0)
 		case m == "closed":
 			u32.NewProc("PostMessageW").Call(hwndMain, appHide, 0, 0)
+			if film != "" {
+				time.AfterFunc(filmWait, func() { u32.NewProc("PostMessageW").Call(hwndMain, 0x0312, 2, 0) })
+			}
 		case strings.HasPrefix(m, "error:") && !ready:
 			ready = true
 			go box(tr("Не удалось загрузить меню:\n", "Could not load the menu:\n")+m[6:], 0x10)

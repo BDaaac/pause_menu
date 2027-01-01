@@ -28,7 +28,8 @@ type fileT struct {
 	Ext  string `json:"ext"`
 	Size int64  `json:"size"`
 	Time int64  `json:"time"`
-	Kind string `json:"kind"` // doc, pic, zip, or empty
+	Kind string `json:"kind"` // doc, pic, zip, dir, or empty
+	Gone bool   `json:"gone"` // a file of the shelf that is not there any more
 	path string
 }
 
@@ -58,7 +59,7 @@ func downloads() []fileT {
 		if x == "crdownload" || x == "part" || x == "tmp" {
 			continue
 		}
-		out = append(out, fileT{strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())), x, i.Size(), i.ModTime().Unix(), kinds[x], filepath.Join(dir, e.Name())})
+		out = append(out, fileT{strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())), x, i.Size(), i.ModTime().Unix(), kinds[x], false, filepath.Join(dir, e.Name())})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Time > out[j].Time })
 	return out

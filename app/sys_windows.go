@@ -431,6 +431,7 @@ type loadT struct {
 	MemTopV float64 `json:"memTopV"`
 	Free    float64 `json:"free"`
 	Disk    float64 `json:"disk"`
+	Busy    int     `json:"busy"` // percent of the time the disks work, -1: no data
 	AC      bool    `json:"ac"`
 	Bat     int     `json:"bat"`
 	Left    int     `json:"left"`
@@ -445,6 +446,7 @@ type meter struct {
 	busy, all        uint64
 	ps               map[uint32]proc
 	query, counter   uintptr
+	idle             uintptr
 	gpuTried, gpuTwo bool
 	last             loadT
 }
@@ -513,6 +515,7 @@ func (m *meter) read() loadT {
 	fr, dt := disk()
 	l.MemTop, l.MemTopV, l.Mem, l.MemAll, l.Free, l.Disk = n, float64(v)/gb, float64(used)/gb, float64(tot)/gb, float64(fr)/gb, float64(dt)/gb
 	l.GPU = m.gpu(own)
+	l.Busy = m.disks()
 	l.AC, l.Bat, l.Left = power()
 	up, _, _ := k32.NewProc("GetTickCount64").Call()
 	l.Up = int64(up) / 1000
@@ -539,15 +542,18 @@ func (m *meter) gpu(own map[uint32]bool) int {
 		if r, _, _ := pdhDLL.NewProc("PdhAddEnglishCounterW").Call(m.query, s16(`\GPU Engine(*)\Utilization Percentage`), 0, uintptr(unsafe.Pointer(&m.counter))); r != 0 {
 			m.counter = 0
 		}
-	}
-	if m.counter == 0 {
-		return -1
+		if r, _, _ := pdhDLL.NewProc("PdhAddEnglishCounterW").Call(m.query, s16(`\PhysicalDisk(_Total)\% Idle Time`), 0, uintptr(unsafe.Pointer(&m.idle))); r != 0 {
+			m.idle = 0
+		}
 	}
 	if r, _, _ := pdhDLL.NewProc("PdhCollectQueryData").Call(m.query); r != 0 {
 		return -1
 	}
 	if !m.gpuTwo { // a rate needs two readings
 		m.gpuTwo = true
+		return -1
+	}
+	if m.counter == 0 {
 		return -1
 	}
 	type item struct {
@@ -588,6 +594,22 @@ func (m *meter) gpu(own map[uint32]bool) int {
 		b = max(b, v)
 	}
 	return int(math.Round(min(100, b)))
+}
+
+// disks: how busy they are. Uses the reading taken by gpu.
+func (m *meter) disks() int {
+	var v struct {
+		status uint32
+		_      uint32
+		v      float64
+	}
+	if m.idle == 0 {
+		return -1
+	}
+	if r, _, _ := pdhDLL.NewProc("PdhGetFormattedCounterValue").Call(m.idle, 0x200, 0, uintptr(unsafe.Pointer(&v))); r != 0 || v.status > 1 {
+		return -1
+	}
+	return int(math.Round(min(100, max(0, 100-v.v))))
 }
 
 /* ---------- devices ---------- */
