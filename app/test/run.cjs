@@ -141,7 +141,7 @@ const srv=http.createServer((q,r)=>{const p=q.url.slice(1);const s=(b,w,h)=>{r.w
   // theme, colour, tilt and clock
   await to('system');await key('Tab');await until(()=>SCR.N.system.keys[0]=='theme');await shot('v-0');fail(1,'Tab opens the second page');
   const col=()=>pg.evaluate(()=>getComputedStyle(document.querySelector('#ui .a')).getPropertyValue('--h04155a')+getComputedStyle(document.documentElement).getPropertyValue('--red')+X.U.hue.value.elements.map(x=>x.toFixed(2)));let was=await col();
-  for(let k=1;k<6;k++){await key('ArrowRight');await did('view 0 '+k,'theme '+k);const c=await col();fail(c!=was,'the colours change');was=c;await shot('v-theme'+k)}
+  for(let k=1;k<7;k++){await key('ArrowRight');await did('view 0 '+k,'theme '+k);const c=await col();fail(c!=was,'the colours change');was=c;await shot('v-theme'+k)}
   await key('ArrowRight');await did('view 0 0','the list goes round');await line('accent');for(let k=1;k<5;k++){await key('Enter');await did('view 1 '+k,'colour '+k)}await shot('v-accent');
   await line('tilt');await key('ArrowLeft');await did('view 2 45','the tilt is a slider');await line('clock');await key('ArrowRight');await did('view 3 1','12 hours');await key('Escape');await until(()=>live.state.view===null&&!live.state.moving);await shot('v-main');
   await pg.evaluate(()=>live.close());await until(()=>live.state.st=='idle');await cycle(501);await pg.evaluate(()=>live.shown(80));await until(()=>live.state.t>2.6);await shot('v-clock12');fail(/[ap]\.?m|^\D*\d+:\d\d/i.test(await pg.evaluate(()=>X.clock.textContent)),'the clock: '+await pg.evaluate(()=>X.clock.textContent))}
