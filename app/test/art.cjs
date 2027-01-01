@@ -1,6 +1,6 @@
 // Draws every panel of the README from the pictures that demo.cjs leaves in its folder.
 // Usage: node art.cjs demodir outdir      needs Playwright and ffmpeg
-// PAUSE_LANG=ru draws only what differs in Russian: the cover, the nine section banners, the keys and the last panel (names end with -ru)
+// PAUSE_LANG=ru draws only what differs in Russian: the cover, the twelve section banners, the keys and the last panel (names end with -ru)
 const fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process'), { chromium } = require('playwright');
 const from = path.resolve(process.argv[2] || 'demo'), out = path.resolve(process.argv[3] || 'art'), fonts = path.join(__dirname, '../web/fonts'), RU = process.env.PAUSE_LANG == 'ru', W = 1760;
 fs.mkdirSync(out, { recursive: true });
@@ -11,7 +11,7 @@ const b64 = f => fs.readFileSync(f).toString('base64');
 // a browser drops a CSS picture longer than 2 MB, so the PNG files go in as JPEG
 const jpg = f => { const r = spawnSync('ffmpeg', ['-v', 'error', '-i', f, '-f', 'image2pipe', '-c:v', 'mjpeg', '-q:v', '2', '-'], { maxBuffer: 1 << 26 }); if (r.status) throw Error('ffmpeg ' + f); return r.stdout.toString('base64') };
 const face = (fam, file, w, st) => ['latin', 'cyrillic'].map(s => `@font-face{font-family:"${fam}";font-weight:${w};font-style:${st};src:url(data:font/woff2;base64,${b64(path.join(fonts, `${file}-${s}-${w}-${st}.woff2`))});unicode-range:${s == 'latin' ? 'U+0000-00FF,U+2000-206F' : 'U+0400-045F'}}`).join('');
-const PICS = ['menu', 'status', 'inventory', 'equipment', 'skills', 'party', 'map', 'save', 'system', 'return'], clean = n => `var(--${n}-clean)`, shot = n => `var(--${n})`;
+const PICS = ['menu', 'status', 'inventory', 'equipment', 'skills', 'party', 'map', 'music', 'calendar', 'notes', 'save', 'system', 'return'], clean = n => `var(--${n}-clean)`, shot = n => `var(--${n})`;
 const CSS = face('Cond', 'sofia-sans-extra-condensed', 900, 'italic') + face('Cond', 'sofia-sans-extra-condensed', 900, 'normal') + face('Sofia', 'sofia-sans', 600, 'normal') +
   `:root{${PICS.flatMap(n => [n, n + '-clean']).map(n => `--${n}:url(data:image/jpeg;base64,${jpg(path.join(from, n + '.png'))})`).join(';')}}
   *{box-sizing:border-box;margin:0}body{width:max-content;background:transparent;font:italic 900 40px/1 Cond,"Yu Gothic UI","Microsoft YaHei UI","Malgun Gothic";color:#fff}
@@ -33,7 +33,7 @@ const title = (t, size, css, red = 16) => `<div style="transform-origin:0 50%;wi
 const note = (t, css) => `<div style="background:${NAVY};color:${ICE};font-size:34px;line-height:1.2;padding:3px 30px 5px 22px;transform-origin:0 50%;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,8px 100%);${css}">${t}</div>`;
 
 /* ---------- cover ---------- */
-const LIST = PICS.slice(1).map(n => n.toUpperCase()), TINT = ['#fff', '#7fe0ff', '#bff3ff', '#4fbfff', '#8fe6ff', '#d5f8ff', '#5cc6ff', '#9be8ff', '#c9f5ff'];
+const LIST = PICS.slice(1).map(n => n.toUpperCase()), TINT = ['#fff', '#7fe0ff', '#bff3ff', '#4fbfff', '#8fe6ff', '#d5f8ff', '#5cc6ff', '#9be8ff', '#c9f5ff', '#6fd6ff', '#a8ecff', '#dffaff'];
 const key = (x, w, t) => `<div class="up" style="left:${x}px;top:0;width:${w}px;height:100px;background:#fff;color:${NAVY};font-size:72px;line-height:98px;text-align:center;box-shadow:12px 12px 0 ${RED}">${t}</div>`;
 const hero = () => frame(W, 1400, `
   <div class="fill" style="background:${clean('menu')} 72% 0/2490px 1400px"></div>
@@ -43,14 +43,14 @@ const hero = () => frame(W, 1400, `
   <div class="up" style="left:64px;top:170px;font-size:520px;line-height:.8;letter-spacing:-8px;color:${NAVY};transform:rotate(-7.6deg) skewX(-9deg);transform-origin:0 50%">PAUSE</div>
   <div class="up" style="right:60px;top:40px;font-size:128px;color:${NAVY};transform:rotate(-7.6deg)">23:47</div>
   <div class="sm" style="right:70px;top:176px;color:${NAVY};font-size:34px;transform:rotate(-7.6deg)">${RU ? 'полнолуние' : 'full moon'}</div>
-  ${LIST.map((t, i) => { const x = [96, 140, 92, 176, 120, 190, 128, 168, 104][i], y = 742 + i * 57; return i ? `<div style="left:${x}px;top:${y}px;font-size:74px;line-height:.8;color:${TINT[i]};transform:rotate(-7.6deg);transform-origin:0 50%">${t}</div>` : `${title(t, 88, `left:66px;top:${y - 30}px;transform:rotate(-7.6deg)`, 14)}` }).join('')}
+  ${LIST.map((t, i) => { const x = [96, 140, 92, 176, 120, 190, 128, 168, 104, 150, 118, 92][i], y = 716 + i * 52; return i ? `<div style="left:${x}px;top:${y}px;font-size:62px;line-height:.8;color:${TINT[i]};transform:rotate(-7.6deg);transform-origin:0 50%">${t}</div>` : `${title(t, 88, `left:66px;top:${y - 30}px;transform:rotate(-7.6deg)`, 14)}` }).join('')}
   <div style="right:70px;bottom:194px;font-size:86px;text-shadow:0 4px 30px ${DEEP}">${RU ? 'Твой Windows, но это JRPG' : 'Your Windows, but it is a JRPG'}</div>
   <div class="sm" style="right:520px;bottom:92px;font-size:34px;color:${ICE}">${RU ? 'нажми, чтобы открыть' : 'press to open'}</div>
   <div style="right:70px;bottom:62px;width:390px;height:100px">${key(0, 170, 'Alt')}<div class="up" style="left:190px;top:20px;width:60px;text-align:center;font-size:64px">+</div>${key(260, 120, RU ? 'Ё' : '~ `')}</div>
   ${bubbles(26, W, 1400)}`, 'clip-path:polygon(0 0,100% 0,100% 97.5%,0 100%)');
 
 /* ---------- section headings: the moon grows from the first to the last ---------- */
-const HEADS = [['install', 'INSTALL', 'inventory', 'ONE FILE AND A HOTKEY'], ['sections', 'SECTIONS', 'skills', 'NINE SCREENS WITH REAL DATA'], ['controls', 'CONTROLS', 'equipment', 'KEYBOARD / MOUSE / GAMEPAD'], ['data', 'YOUR DATA', 'map', 'WHAT IS READ AND WHAT IS KEPT'], ['build', 'BUILD', 'system', 'MAKE PAUSE.exe YOURSELF'], ['credits', 'CREDITS', 'skills', 'IDEAS AND LICENSES']];
+const HEADS = [['install', 'INSTALL', 'inventory', 'ONE FILE AND A HOTKEY'], ['sections', 'SECTIONS', 'skills', 'TWELVE SCREENS WITH REAL DATA'], ['controls', 'CONTROLS', 'equipment', 'KEYBOARD / MOUSE / GAMEPAD'], ['data', 'YOUR DATA', 'map', 'WHAT IS READ AND WHAT IS KEPT'], ['build', 'BUILD', 'system', 'MAKE PAUSE.exe YOURSELF'], ['credits', 'CREDITS', 'skills', 'IDEAS AND LICENSES']];
 const head = ([, t, bg, sub], i) => frame(W, 300, `
   <div class="fill" style="background:${clean(bg)} 0 0/${W}px auto;clip-path:polygon(0 27%,100% 7%,100% 83%,0 97%)"><div class="fill" style="background:linear-gradient(90deg,#020b3600,#020b36a0)"></div>${outline(t, 'right:210px;top:20px;font-size:330px;line-height:.9;transform:rotate(-3.5deg)', '#ffffff38')}</div>
   ${shards([['0 27%,57% 15.6%,57% 18%,0 31%', CYAN], ['59% 10%,61.5% 2%,63% 14%', '#fff'], ['63.6% 17%,65.5% 9%,68% 15%', RED]])}
@@ -60,9 +60,9 @@ const head = ([, t, bg, sub], i) => frame(W, 300, `
   <div style="right:252px;top:150px;width:150px;height:92px;text-align:right;font-size:92px;line-height:.8;text-shadow:0 2px 20px ${DEEP}">${i + 1}<span class="in" style="font-size:44px;color:${ICE}"> / 6</span></div>${bubbles(9, W, 260)}`);
 
 /* ---------- smaller headings and labels ---------- */
-const SUBS = [['keys', 'BUTTONS', 'and the same on a gamepad'], ['language', 'LANGUAGE', 'English / Russian'], ['inside', 'INSIDE', 'Go / WebView2 / three.js']];
+const SUBS = [['keys', 'BUTTONS', 'and the same on a gamepad'], ['language', 'LANGUAGE', 'EN / RU / 中文 / 日本語 / 한국어'], ['inside', 'INSIDE', 'Go / WebView2 / three.js']];
 const sub = ([, t, n]) => frame(W, 104, `${poly('0 22%,62% 8%,61% 84%,.8% 96%', `linear-gradient(90deg,${BLUE},${BLUE}cc 40%,#0b3fb800 62%)`)}${poly('0 22%,1.4% 21.6%,2.2% 95.6%,.8% 96%', RED)}
-  <div style="left:70px;top:20px;font-size:78px;line-height:.82;transform:rotate(-.7deg)">${t}<span class="in" style="font:600 32px/1 Sofia;color:${ICE};top:-10px;left:26px">${n}</span></div>`);
+  <div style="left:70px;top:20px;font-size:78px;line-height:.82;transform:rotate(-.7deg)">${t}<span class="in" style="font:600 32px/1 Sofia,'Yu Gothic UI','Microsoft YaHei UI','Malgun Gothic';color:${ICE};top:-10px;left:26px">${n}</span></div>`);
 const CHIPS = ['DOWNLOAD', 'RUN', 'OPEN', 'QUIT', 'AUTOSTART', 'NETWORK', 'SCREEN', 'CHATS', 'SLOTS', 'INSPIRED BY', 'CODE', '3D', 'FONTS', 'LIBRARIES', 'MOVE', 'SELECT', 'SECTION', 'MOUSE', 'BUSY KEY'];
 const chip = t => frame(290, 76, `${slab(10, 10, 272, 62, NAVY)}${slab(0, 0, 272, 62, CYAN)}<div style="left:0;top:7px;width:272px;text-align:center;font-size:52px;line-height:.9;color:${NAVY}">${t}</div>`);
 
@@ -75,16 +75,16 @@ const LANGS = { en: 'English', ru: 'Русский', zh: '简体中文', ja: '�
 
 /* ---------- banners ---------- */
 // one screen of the menu: its water, its name on a slab, its picture behind a slanted cut
-const TAGS = { status: 'CPU / MEMORY / GPU / DISK / BATTERY', inventory: 'YOUR DOWNLOADS', equipment: 'MOUSE / SOUND / SCREEN / GAMEPAD', skills: 'PINNED PROGRAMS', party: 'CLAUDE / CODEX / GEMINI / QWEN', map: 'OPEN WINDOWS', save: 'THREE WINDOW LAYOUTS', system: 'VOLUME / BRIGHTNESS / NETWORK', return: 'BACK TO WORK' };
-const PART = { status: [1600, 160, -34], inventory: [1300, 560, -236], equipment: [1010, 800, -14], skills: [1210, 556, -96], party: [1060, 716, -84], map: [1250, 620, -214], save: [1110, 716, -186], system: [1160, 716, -170], return: [960, 800, -24] };
+const TAGS = { status: 'CPU / MEMORY / GPU / DISK / BATTERY', inventory: 'YOUR DOWNLOADS', equipment: 'MOUSE / SOUND / SCREEN / GAMEPAD', skills: 'PINNED PROGRAMS', party: 'CLAUDE / CODEX / GEMINI / QWEN', map: 'OPEN WINDOWS', music: 'PLAYER / VOLUME OF EVERY APP', calendar: 'EVENTS AND REMINDERS', notes: 'WRITE IT DOWN', save: 'THREE WINDOW LAYOUTS', system: 'SOUND / SCREEN / THEMES', return: 'BACK TO WORK' };
+const PART = { status: [1500, 260, -30], inventory: [1300, 560, -236], equipment: [1010, 800, -14], skills: [1210, 556, -96], party: [1060, 716, -84], map: [1250, 620, -214], music: [1060, 730, -176], calendar: [1060, 716, -130], notes: [1060, 716, -130], save: [1110, 716, -186], system: [1160, 716, -170], return: [960, 800, -24] };
 const section = (n, i) => {
-  const light = ['status', 'party', 'return'].includes(n), t = n.toUpperCase(), [w, x, y] = PART[n];
+  const light = ['status', 'party', 'calendar', 'return'].includes(n), t = n.toUpperCase(), [w, x, y] = PART[n];
   return frame(W, 420, `<div class="fill" style="background:${clean(n)} 0 ${n == 'save' ? '12%' : '4%'}/${W}px auto"></div>${light ? '' : poly('0 0,60% 0,46% 100%,0 100%', 'linear-gradient(90deg,#020b36b0,#020b3620)')}
   ${outline(t, 'left:-16px;top:-34px;font-size:400px;line-height:.9;transform:rotate(-5deg)', light ? '#0b3fb833' : '#ffffff26')}
   <div class="fill" style="clip-path:polygon(47% 0,100% 0,100% 100%,40% 100%);background:${clean(n)} 0 0/${W}px auto"><div style="left:${x}px;top:${y}px;width:${w}px;height:${w * .5625}px;background:${shot(n)} 0 0/100% 100%"></div></div>
   ${shards([['45% 0,47.2% 0,40.2% 100%,38% 100%', RED], ['44% 0,45.2% 0,38.2% 100%,37% 100%', '#fff'], ['36.4% 12%,39.4% 3%,40.6% 20%', light ? BLUE : CYAN], ['34.5% 92%,37% 78%,38% 96%', RED]])}
   ${title(t, t.length > 8 ? 148 : 178, 'left:40px;top:134px;transform:rotate(-5deg)')}
-  <div style="left:58px;top:34px;font-size:92px;line-height:.8;color:${light ? NAVY : '#fff'};transform:rotate(-5deg)">0${i + 1}<span class="in" style="font-size:40px;opacity:.75"> / 09</span></div>${note(TAGS[n], 'left:70px;top:342px;transform:rotate(-5deg)')}`, TORN);
+  <div style="left:58px;top:34px;font-size:92px;line-height:.8;color:${light ? NAVY : '#fff'};transform:rotate(-5deg)">${String(i + 1).padStart(2, 0)}<span class="in" style="font-size:40px;opacity:.75"> / 12</span></div>${note(TAGS[n], 'left:70px;top:342px;transform:rotate(-5deg)')}`, TORN);
 };
 const windows = frame(W, 420, `<div class="fill" style="background:${clean('menu')} 100% 22%/2300px auto"></div>${poly('0 0,64% 0,50% 100%,0 100%', 'linear-gradient(90deg,#020b36e8,#020b3640)')}
   ${outline('PAUSE.exe', 'right:-10px;top:60px;font-size:380px;line-height:.9;transform:rotate(-4deg)', '#ffffff4d', 4)}
@@ -119,7 +119,7 @@ const end = frame(W, 560, `<div class="fill" style="background:${clean('save')} 
     for (const s of SUBS) await draw('sub-' + s[0], sub(s));
     for (const c of CHIPS) await draw('chip-' + c.toLowerCase().replace(/ /g, '-'), chip(c));
     for (const x of BADGES) await draw('badge-' + x[0], badge(x));
-    for (const [n, h] of Object.entries({ windows, download: button('DOWNLOAD PAUSE.exe', RED, '#fff', NAVY, 84), video: button('WATCH VIDEO', BLUE, '#fff', NAVY, 84), bug: button('REPORT A BUG', RED, '#fff', NAVY, 64) })) await draw(n, h);
+    for (const [n, h] of Object.entries({ windows, download: button('DOWNLOAD PAUSE.exe', RED, '#fff', NAVY, 84), try: button('TRY IN BROWSER', CYAN, NAVY, NAVY, 84), video: button('WATCH VIDEO', BLUE, '#fff', NAVY, 84), bug: button('REPORT A BUG', RED, '#fff', NAVY, 64) })) await draw(n, h);
     for (const [id, t] of Object.entries(LANGS)) { await draw(`lang-${id}`, button(t, BLUE, '#fff', NAVY, 50)); await draw(`lang-${id}-on`, button(t, RED, '#fff', NAVY, 50)) }
   }
   await Promise.all(jobs); await b.close(); console.log('drawn', jobs.length, 'pictures in', out);

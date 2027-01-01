@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe"><img src="docs/readme/download.webp" alt="PAUSE.exe をダウンロード" height="62"></a>
+  <a href="https://bdaaac.github.io/pause_menu/demo/?lang=ja"><img src="docs/readme/try.webp" alt="ブラウザーで試す" height="62"></a>
   <a href="docs/en/demo.mp4"><img src="docs/readme/video.webp" alt="動画を見る" height="62"></a>
 </p>
 
@@ -77,7 +78,7 @@
 
 <img src="docs/readme/menu-status.webp" alt="STATUS" width="100%">
 
-CPU、メモリ、GPU、ストレージ、バッテリー。タスク マネージャーや該当する設定を開けます。
+CPU、メモリ、GPU、ストレージ、バッテリーと、直近 1 時間のグラフ。タスク マネージャーや該当する設定を開けます。
 
 <img src="docs/readme/menu-inventory.webp" alt="INVENTORY" width="100%">
 
@@ -99,27 +100,41 @@ Claude Code、Codex、Gemini、Qwen との最近のチャット。続ける、�
 
 開いているウィンドウを層で表示。切り替え、最小化、閉じることができます。
 
+<img src="docs/readme/menu-music.webp" alt="MUSIC" width="100%">
+
+再生操作、次の曲、アプリごとの音量。
+
+<img src="docs/readme/menu-calendar.webp" alt="CALENDAR" width="100%">
+
+月のカレンダー、その日の予定、リマインダー。時間になると PAUSE が Windows の通知を出します。
+
+<img src="docs/readme/menu-notes.webp" alt="NOTES" width="100%">
+
+すばやいメモ。メニューを閉じずに書く、固定、コピー、削除ができます。
+
 <img src="docs/readme/menu-save.webp" alt="SAVE" width="100%">
 
 ウィンドウ配置用の 3 つのスロット。保存して、あとで元の位置に戻せます。
 
 <img src="docs/readme/menu-system.webp" alt="SYSTEM" width="100%">
 
-音量、明るさ、サウンド、マイク、ネットワーク、言語をメニュー内で変更できます。
+音量、明るさ、サウンド、マイク、ネットワーク。2 ページ目にはテーマ、アクセントカラー、傾き、時計、言語、メニューのキーがあります。
 
 <img src="docs/readme/menu-return.webp" alt="RETURN" width="100%">
 
 中断した場所とポーズの経過時間。作業に戻る、ロック、スリープができます。
 
 <details>
-<summary><b>全 10 画面をフルサイズで見る</b></summary>
+<summary><b>全画面をフルサイズで見る</b></summary>
 <br>
 <table>
 <tr><td width="50%"><img src="docs/en/menu.jpg" alt="MENU" width="100%"></td><td width="50%"><img src="docs/en/status.jpg" alt="STATUS" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/inventory.jpg" alt="INVENTORY" width="100%"></td><td width="50%"><img src="docs/en/equipment.jpg" alt="EQUIPMENT" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/skills.jpg" alt="SKILLS" width="100%"></td><td width="50%"><img src="docs/en/party.jpg" alt="PARTY" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/music.jpg" alt="MUSIC" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/calendar.jpg" alt="CALENDAR" width="100%"></td><td width="50%"><img src="docs/en/notes.jpg" alt="NOTES" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/theme.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
 </table>
 </details>
 
@@ -180,7 +195,7 @@ Claude Code、Codex、Gemini、Qwen との最近のチャット。続ける、�
 
 <img src="docs/readme/sub-language.webp" alt="Language" width="100%">
 
-メニューは英語とロシア語のみで、日本語にはまだ対応していません。初回起動時は Windows の言語に従い、ロシア語、ベラルーシ語、カザフ語ではロシア語メニュー、それ以外では英語メニューになります。SYSTEM の最後の行で切り替えられ、選択は保存されます。
+メニューは英語、ロシア語、中国語、日本語、韓国語に対応しています。初回起動時は Windows の言語に従います。SYSTEM の 2 ページ目で切り替えられ、選択は保存されます。
 
 <br>
 
@@ -204,7 +219,7 @@ Claude Code、Codex、Gemini、Qwen との最近のチャット。続ける、�
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-slots.webp" alt="Slots" width="134"></td>
-<td>SAVE のスロットはユーザー フォルダーの <code>.pause-menu</code> に保存されます。内容は各スロットのウィンドウ一覧と小さなスクリーンショットです。選んだ言語も同じ場所の <code>settings.json</code> に保存されます。フォルダーを削除するとスロットは空になり、言語は再び Windows に従います。</td>
+<td>SAVE のスロットはユーザー フォルダーの <code>.pause-menu</code> に保存されます。内容は各スロットのウィンドウ一覧と小さなスクリーンショットです。予定、メモ、設定も同じ場所に保存されます。フォルダーを削除するとすべて消え、言語は再び Windows に従います。</td>
 </tr>
 </table>
 

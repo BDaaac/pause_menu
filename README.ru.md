@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe"><img src="docs/readme/download.webp" alt="Скачать PAUSE.exe" height="62"></a>
+  <a href="https://bdaaac.github.io/pause_menu/demo/?lang=ru"><img src="docs/readme/try.webp" alt="Попробовать в браузере" height="62"></a>
   <a href="docs/demo.mp4"><img src="docs/readme/video.webp" alt="Смотреть видео" height="62"></a>
 </p>
 
@@ -77,7 +78,7 @@
 
 <img src="docs/readme/menu-status-ru.webp" alt="STATUS" width="100%">
 
-Процессор, память, видеокарта, диск и батарея. Открывает диспетчер задач или нужные настройки.
+Процессор, память, видеокарта, диск и батарея с графиками за последний час. Открывает диспетчер задач или нужные настройки.
 
 <img src="docs/readme/menu-inventory-ru.webp" alt="INVENTORY" width="100%">
 
@@ -99,27 +100,41 @@
 
 Открытые окна слоями. Перейти, свернуть или закрыть.
 
+<img src="docs/readme/menu-music-ru.webp" alt="MUSIC" width="100%">
+
+Плеер, следующий трек и громкость каждой программы.
+
+<img src="docs/readme/menu-calendar-ru.webp" alt="CALENDAR" width="100%">
+
+Месяц, события дня и напоминания. PAUSE вовремя покажет уведомление Windows.
+
+<img src="docs/readme/menu-notes-ru.webp" alt="NOTES" width="100%">
+
+Быстрые заметки. Записать, закрепить, скопировать или удалить, не выходя из меню.
+
 <img src="docs/readme/menu-save-ru.webp" alt="SAVE" width="100%">
 
 Три слота с расстановкой окон. Сохрани окна и потом верни их на места.
 
 <img src="docs/readme/menu-system-ru.webp" alt="SYSTEM" width="100%">
 
-Громкость, яркость, звук, микрофон, сеть и язык прямо в меню.
+Громкость, яркость, звук, микрофон и сеть. На второй странице: тема, цвет, наклон, часы, язык и клавиша меню.
 
 <img src="docs/readme/menu-return-ru.webp" alt="RETURN" width="100%">
 
 Где ты прервался и сколько длится пауза. Вернуться, заблокировать или усыпить.
 
 <details>
-<summary><b>Все десять экранов целиком</b></summary>
+<summary><b>Все экраны целиком</b></summary>
 <br>
 <table>
 <tr><td width="50%"><img src="docs/menu.jpg" alt="MENU" width="100%"></td><td width="50%"><img src="docs/status.jpg" alt="STATUS" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/inventory.jpg" alt="INVENTORY" width="100%"></td><td width="50%"><img src="docs/equipment.jpg" alt="EQUIPMENT" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/skills.jpg" alt="SKILLS" width="100%"></td><td width="50%"><img src="docs/party.jpg" alt="PARTY" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/save.jpg" alt="SAVE" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/system.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/return.jpg" alt="RETURN" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/music.jpg" alt="MUSIC" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/calendar.jpg" alt="CALENDAR" width="100%"></td><td width="50%"><img src="docs/notes.jpg" alt="NOTES" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/save.jpg" alt="SAVE" width="100%"></td><td width="50%"><img src="docs/system.jpg" alt="SYSTEM" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/theme.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/return.jpg" alt="RETURN" width="100%"></td></tr>
 </table>
 </details>
 
@@ -180,7 +195,7 @@
 
 <img src="docs/readme/sub-language.webp" alt="Language" width="100%">
 
-Меню есть на русском и английском. При первом запуске PAUSE смотрит на язык Windows: с русским, белорусским и казахским откроется русское меню, с остальными английское. Переключить можно в последней строке раздела SYSTEM. Выбор сохраняется.
+Меню говорит по-русски, по-английски, по-китайски, по-японски и по-корейски. При первом запуске PAUSE смотрит на язык Windows: с русским, белорусским и казахским откроется русское меню. Переключить можно на второй странице раздела SYSTEM. Выбор сохраняется.
 
 <br>
 
@@ -192,7 +207,7 @@
 <table>
 <tr>
 <td width="160"><img src="docs/readme/chip-network.webp" alt="Network" width="134"></td>
-<td>PAUSE сама ничего не отправляет в интернет. Меню открывается с локального адреса <code>127.0.0.1</code> со случайным ключом в пути.</td>
+<td>PAUSE ничего о тебе не отправляет в интернет. Раз в день она спрашивает у GitHub номер последней версии, это выключается в SYSTEM. Меню открывается с локального адреса <code>127.0.0.1</code> со случайным ключом в пути.</td>
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-screen.webp" alt="Screen" width="134"></td>
@@ -204,7 +219,7 @@
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-slots.webp" alt="Slots" width="134"></td>
-<td>Слоты SAVE лежат в <code>.pause-menu</code> в папке пользователя: список окон и маленький снимок экрана для каждого слота. Там же в <code>settings.json</code> хранится выбранный язык. Удалишь папку, и слоты станут пустыми, а язык снова будет выбран по Windows.</td>
+<td>Слоты SAVE лежат в <code>.pause-menu</code> в папке пользователя: список окон и маленький снимок экрана для каждого слота. Там же хранятся события, заметки и настройки. Удалишь папку, и всё это пропадёт, а язык снова будет выбран по Windows.</td>
 </tr>
 </table>
 
@@ -233,8 +248,12 @@ go build -trimpath -ldflags "-H windowsgui" -o PAUSE.exe .
 - `app/*.go`: окно, горячая клавиша, снимок экрана и данные Windows. Go без CGO, WebView2.
 - `app/web`: само меню. Вода, луна и окна нарисованы шейдерами в three.js, текст и плашки сделаны на HTML.
 - `app/lang_windows.go`, `app/web/lang.js`: язык. Русский и английский тексты записаны рядом, прямо там, где они нужны: `tr("Закрыть", "Close")` в Go и `L('Закрыть','Close')` в JavaScript. `go test` найдёт русский текст, у которого нет английской пары.
+- `app/web/texts.json`: китайские, японские и корейские тексты.
+- `demo`: меню как веб-страница на выдуманных данных.
+- `app/test/film.ps1`: снимает меню поверх настоящего рабочего стола, файлы и разговоры внутри вымышленные.
 - `app/test/run.cjs`: проверяет меню в браузере на выдуманных данных.
 - `app/test/demo.cjs`: записывает демо для этой страницы.
+- `app/test/clip.py`: вырезает из этого видео короткую живую картинку.
 - `app/test/art.cjs`: рисует обложку, заголовки и кнопки этой страницы.
 
 Для тестов и картинок нужен [Playwright](https://playwright.dev/), для демо и картинок ещё и ffmpeg. Без `PAUSE_LANG` первые две команды берут русское меню:

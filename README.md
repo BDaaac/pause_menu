@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe"><img src="docs/readme/download.webp" alt="Download PAUSE.exe" height="62"></a>
+  <a href="https://bdaaac.github.io/pause_menu/demo/?lang=en"><img src="docs/readme/try.webp" alt="Try it in the browser" height="62"></a>
   <a href="docs/en/demo.mp4"><img src="docs/readme/video.webp" alt="Watch the video" height="62"></a>
 </p>
 
@@ -73,7 +74,7 @@
 
 <img src="docs/readme/menu-status.webp" alt="STATUS" width="100%">
 
-CPU, memory, GPU, storage and battery. Opens Task Manager or the matching settings.
+CPU, memory, GPU, storage and battery with graphs of the last hour. Opens Task Manager or the matching settings.
 
 <img src="docs/readme/menu-inventory.webp" alt="INVENTORY" width="100%">
 
@@ -95,27 +96,41 @@ Recent chats with Claude Code, Codex, Gemini and Qwen. Continue one, start a new
 
 Open windows as layers. Switch, minimize or close.
 
+<img src="docs/readme/menu-music.webp" alt="MUSIC" width="100%">
+
+Player controls, the next track and the volume of every program.
+
+<img src="docs/readme/menu-calendar.webp" alt="CALENDAR" width="100%">
+
+A month, the day's events and reminders. PAUSE shows a Windows notification in time.
+
+<img src="docs/readme/menu-notes.webp" alt="NOTES" width="100%">
+
+Quick notes. Write, pin, copy or delete them without leaving the menu.
+
 <img src="docs/readme/menu-save.webp" alt="SAVE" width="100%">
 
 Three slots for window layouts. Save your windows and put them back later.
 
 <img src="docs/readme/menu-system.webp" alt="SYSTEM" width="100%">
 
-Volume, brightness, sound, microphone, network and language, right in the menu.
+Volume, brightness, sound, microphone and network. On the second page: theme, accent colour, tilt, clock, language and the menu key.
 
 <img src="docs/readme/menu-return.webp" alt="RETURN" width="100%">
 
 Where you stopped and how long the pause has lasted. Go back to work, lock or sleep.
 
 <details>
-<summary><b>All ten screens in full size</b></summary>
+<summary><b>All the screens in full size</b></summary>
 <br>
 <table>
 <tr><td width="50%"><img src="docs/en/menu.jpg" alt="MENU" width="100%"></td><td width="50%"><img src="docs/en/status.jpg" alt="STATUS" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/inventory.jpg" alt="INVENTORY" width="100%"></td><td width="50%"><img src="docs/en/equipment.jpg" alt="EQUIPMENT" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/skills.jpg" alt="SKILLS" width="100%"></td><td width="50%"><img src="docs/en/party.jpg" alt="PARTY" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/music.jpg" alt="MUSIC" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/calendar.jpg" alt="CALENDAR" width="100%"></td><td width="50%"><img src="docs/en/notes.jpg" alt="NOTES" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/theme.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
 </table>
 </details>
 
@@ -169,7 +184,7 @@ Where you stopped and how long the pause has lasted. Go back to work, lock or sl
 
 <img src="docs/readme/sub-language.webp" alt="Language" width="100%">
 
-The menu is in English and Russian. On the first start PAUSE follows the Windows language: Russian, Belarusian and Kazakh open the Russian menu, all others the English one. To switch, use the last row in SYSTEM. The choice is remembered.
+The menu speaks English, Russian, Chinese, Japanese and Korean. On the first start PAUSE follows the Windows language. To switch, open the second page of SYSTEM. The choice is remembered.
 
 <br>
 
@@ -179,7 +194,7 @@ The menu is in English and Russian. On the first start PAUSE follows the Windows
 <table>
 <tr>
 <td width="160"><img src="docs/readme/chip-network.webp" alt="Network" width="134"></td>
-<td>PAUSE itself sends nothing to the internet. The menu opens from the local address <code>127.0.0.1</code> with a random key in the path.</td>
+<td>PAUSE sends nothing about you to the internet. Once a day it asks GitHub for the number of the newest version; SYSTEM has a switch for this. The menu opens from the local address <code>127.0.0.1</code> with a random key in the path.</td>
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-screen.webp" alt="Screen" width="134"></td>
@@ -191,7 +206,7 @@ The menu is in English and Russian. On the first start PAUSE follows the Windows
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-slots.webp" alt="Slots" width="134"></td>
-<td>SAVE slots are kept in <code>.pause-menu</code> in your user folder: a list of windows and a small screenshot for each slot. The chosen language is stored there too, in <code>settings.json</code>. If you delete the folder, the slots become empty and the language follows Windows again.</td>
+<td>SAVE slots are kept in <code>.pause-menu</code> in your user folder: a list of windows and a small screenshot for each slot. Your events, notes and settings are stored there too. If you delete the folder, they are gone and the language follows Windows again.</td>
 </tr>
 </table>
 
@@ -218,8 +233,12 @@ The result is a single file, `PAUSE.exe`.
 - `app/*.go`: the window, the hotkey, the screenshot and the data from Windows. Go without CGO, WebView2.
 - `app/web`: the menu itself. Water, moon and windows are drawn by shaders in three.js, text and panels are HTML.
 - `app/lang_windows.go`, `app/web/lang.js`: the language. Russian and English texts sit side by side where they are used: `tr("Закрыть", "Close")` in Go and `L('Закрыть','Close')` in JavaScript. `go test` finds Russian text that has no English pair.
+- `app/web/texts.json`: the Chinese, Japanese and Korean texts.
+- `demo`: the menu as a web page on made-up data.
+- `app/test/film.ps1`: films the menu over your real desktop, with made-up files and talks inside.
 - `app/test/run.cjs`: checks the menu in a browser on made-up data.
 - `app/test/demo.cjs`: records the demo for this page.
+- `app/test/clip.py`: cuts the short moving picture out of that video.
 - `app/test/art.cjs`: draws the cover, headings and buttons of this page.
 
 The tests and the art need [Playwright](https://playwright.dev/), the demo and the art also need ffmpeg. Without `PAUSE_LANG` the first two use the Russian menu:

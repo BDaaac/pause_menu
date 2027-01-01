@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe"><img src="docs/readme/download.webp" alt="PAUSE.exe 다운로드" height="62"></a>
+  <a href="https://bdaaac.github.io/pause_menu/demo/?lang=ko"><img src="docs/readme/try.webp" alt="브라우저에서 체험하기" height="62"></a>
   <a href="docs/en/demo.mp4"><img src="docs/readme/video.webp" alt="영상 보기" height="62"></a>
 </p>
 
@@ -77,7 +78,7 @@
 
 <img src="docs/readme/menu-status.webp" alt="STATUS" width="100%">
 
-CPU, 메모리, GPU, 저장 공간, 배터리. 작업 관리자나 해당 설정을 엽니다.
+CPU, 메모리, GPU, 저장 공간, 배터리와 최근 한 시간의 그래프. 작업 관리자나 해당 설정을 엽니다.
 
 <img src="docs/readme/menu-inventory.webp" alt="INVENTORY" width="100%">
 
@@ -99,27 +100,41 @@ Claude Code, Codex, Gemini, Qwen과의 최근 대화. 이어 하거나 새로 �
 
 열린 창을 층으로 표시합니다. 전환, 최소화, 닫기가 가능합니다.
 
+<img src="docs/readme/menu-music.webp" alt="MUSIC" width="100%">
+
+재생 제어, 다음 곡, 프로그램별 음량.
+
+<img src="docs/readme/menu-calendar.webp" alt="CALENDAR" width="100%">
+
+달력, 그날의 일정과 알림. 시간이 되면 PAUSE가 Windows 알림을 띄웁니다.
+
+<img src="docs/readme/menu-notes.webp" alt="NOTES" width="100%">
+
+빠른 메모. 메뉴를 나가지 않고 쓰고, 고정하고, 복사하고, 삭제합니다.
+
 <img src="docs/readme/menu-save.webp" alt="SAVE" width="100%">
 
 창 배치를 위한 슬롯 세 개. 저장해 두었다가 나중에 되돌릴 수 있습니다.
 
 <img src="docs/readme/menu-system.webp" alt="SYSTEM" width="100%">
 
-음량, 밝기, 소리, 마이크, 네트워크, 언어를 메뉴에서 바로 바꿉니다.
+음량, 밝기, 소리, 마이크, 네트워크. 두 번째 페이지에는 테마, 강조 색, 기울기, 시계, 언어, 메뉴 키가 있습니다.
 
 <img src="docs/readme/menu-return.webp" alt="RETURN" width="100%">
 
 멈춘 위치와 일시정지한 시간. 작업으로 돌아가기, 잠금, 절전이 가능합니다.
 
 <details>
-<summary><b>화면 열 개를 전체 크기로 보기</b></summary>
+<summary><b>모든 화면을 전체 크기로 보기</b></summary>
 <br>
 <table>
 <tr><td width="50%"><img src="docs/en/menu.jpg" alt="MENU" width="100%"></td><td width="50%"><img src="docs/en/status.jpg" alt="STATUS" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/inventory.jpg" alt="INVENTORY" width="100%"></td><td width="50%"><img src="docs/en/equipment.jpg" alt="EQUIPMENT" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/skills.jpg" alt="SKILLS" width="100%"></td><td width="50%"><img src="docs/en/party.jpg" alt="PARTY" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/music.jpg" alt="MUSIC" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/calendar.jpg" alt="CALENDAR" width="100%"></td><td width="50%"><img src="docs/en/notes.jpg" alt="NOTES" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/theme.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
 </table>
 </details>
 
@@ -180,7 +195,7 @@ Claude Code, Codex, Gemini, Qwen과의 최근 대화. 이어 하거나 새로 �
 
 <img src="docs/readme/sub-language.webp" alt="Language" width="100%">
 
-메뉴는 영어와 러시아어만 지원하며 한국어는 아직 없습니다. 처음 실행하면 Windows 언어를 따릅니다. 러시아어, 벨라루스어, 카자흐어에서는 러시아어 메뉴가, 그 밖의 언어에서는 영어 메뉴가 열립니다. SYSTEM의 마지막 줄에서 바꿀 수 있고 선택은 저장됩니다.
+메뉴는 영어, 러시아어, 중국어, 일본어, 한국어를 지원합니다. 처음 실행하면 Windows 언어를 따릅니다. SYSTEM의 두 번째 페이지에서 바꿀 수 있고 선택은 저장됩니다.
 
 <br>
 
@@ -204,7 +219,7 @@ Claude Code, Codex, Gemini, Qwen과의 최근 대화. 이어 하거나 새로 �
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-slots.webp" alt="Slots" width="134"></td>
-<td>SAVE 슬롯은 사용자 폴더의 <code>.pause-menu</code>에 저장됩니다. 슬롯마다 창 목록과 작은 스크린샷이 들어 있습니다. 선택한 언어도 그 안의 <code>settings.json</code>에 저장됩니다. 폴더를 지우면 슬롯이 비워지고 언어는 다시 Windows를 따릅니다.</td>
+<td>SAVE 슬롯은 사용자 폴더의 <code>.pause-menu</code>에 저장됩니다. 슬롯마다 창 목록과 작은 스크린샷이 들어 있습니다. 일정, 메모, 설정도 그곳에 저장됩니다. 폴더를 지우면 모두 사라지고 언어는 다시 Windows를 따릅니다.</td>
 </tr>
 </table>
 

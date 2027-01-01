@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe"><img src="docs/readme/download.webp" alt="下载 PAUSE.exe" height="62"></a>
+  <a href="https://bdaaac.github.io/pause_menu/demo/?lang=zh"><img src="docs/readme/try.webp" alt="在浏览器中试用" height="62"></a>
   <a href="docs/en/demo.mp4"><img src="docs/readme/video.webp" alt="观看视频" height="62"></a>
 </p>
 
@@ -77,7 +78,7 @@
 
 <img src="docs/readme/menu-status.webp" alt="STATUS" width="100%">
 
-CPU、内存、显卡、存储和电池。可打开任务管理器或对应的设置。
+CPU、内存、显卡、存储和电池，并带有最近一小时的曲线图。可打开任务管理器或对应的设置。
 
 <img src="docs/readme/menu-inventory.webp" alt="INVENTORY" width="100%">
 
@@ -99,27 +100,41 @@ CPU、内存、显卡、存储和电池。可打开任务管理器或对应的�
 
 以分层方式显示打开的窗口。可切换、最小化或关闭。
 
+<img src="docs/readme/menu-music.webp" alt="MUSIC" width="100%">
+
+播放控制、下一首，以及每个程序的音量。
+
+<img src="docs/readme/menu-calendar.webp" alt="CALENDAR" width="100%">
+
+月历、当天的日程和提醒。到时间 PAUSE 会弹出 Windows 通知。
+
+<img src="docs/readme/menu-notes.webp" alt="NOTES" width="100%">
+
+快速笔记。无需离开菜单即可书写、置顶、复制或删除。
+
 <img src="docs/readme/menu-save.webp" alt="SAVE" width="100%">
 
 三个窗口布局存档位。保存当前窗口，以后再恢复。
 
 <img src="docs/readme/menu-system.webp" alt="SYSTEM" width="100%">
 
-直接在菜单中调整音量、亮度、声音、麦克风、网络和语言。
+音量、亮度、声音、麦克风和网络。第二页：主题、强调色、倾斜、时钟、语言和菜单快捷键。
 
 <img src="docs/readme/menu-return.webp" alt="RETURN" width="100%">
 
 显示你停在哪里以及暂停了多久。可返回工作、锁定或睡眠。
 
 <details>
-<summary><b>查看全部十个界面的完整截图</b></summary>
+<summary><b>查看全部界面的完整截图</b></summary>
 <br>
 <table>
 <tr><td width="50%"><img src="docs/en/menu.jpg" alt="MENU" width="100%"></td><td width="50%"><img src="docs/en/status.jpg" alt="STATUS" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/inventory.jpg" alt="INVENTORY" width="100%"></td><td width="50%"><img src="docs/en/equipment.jpg" alt="EQUIPMENT" width="100%"></td></tr>
 <tr><td width="50%"><img src="docs/en/skills.jpg" alt="SKILLS" width="100%"></td><td width="50%"><img src="docs/en/party.jpg" alt="PARTY" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td></tr>
-<tr><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/map.jpg" alt="MAP" width="100%"></td><td width="50%"><img src="docs/en/music.jpg" alt="MUSIC" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/calendar.jpg" alt="CALENDAR" width="100%"></td><td width="50%"><img src="docs/en/notes.jpg" alt="NOTES" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/save.jpg" alt="SAVE" width="100%"></td><td width="50%"><img src="docs/en/system.jpg" alt="SYSTEM" width="100%"></td></tr>
+<tr><td width="50%"><img src="docs/en/theme.jpg" alt="SYSTEM" width="100%"></td><td width="50%"><img src="docs/en/return.jpg" alt="RETURN" width="100%"></td></tr>
 </table>
 </details>
 
@@ -180,7 +195,7 @@ CPU、内存、显卡、存储和电池。可打开任务管理器或对应的�
 
 <img src="docs/readme/sub-language.webp" alt="Language" width="100%">
 
-菜单目前只有英文和俄文，暂无中文。首次启动时 PAUSE 会参考 Windows 的语言：俄语、白俄罗斯语和哈萨克语显示俄文菜单，其他语言显示英文菜单。可在 SYSTEM 的最后一行切换，选择会被保存。
+菜单支持英文、俄文、简体中文、日文和韩文。首次启动时 PAUSE 会参考 Windows 的语言。可在 SYSTEM 的第二页切换，选择会被保存。
 
 <br>
 
@@ -204,7 +219,7 @@ CPU、内存、显卡、存储和电池。可打开任务管理器或对应的�
 </tr>
 <tr>
 <td width="160"><img src="docs/readme/chip-slots.webp" alt="Slots" width="134"></td>
-<td>SAVE 存档保存在用户文件夹的 <code>.pause-menu</code> 中：每个存档包含窗口列表和一张小截图。所选语言也保存在其中的 <code>settings.json</code> 里。删除该文件夹后，存档会清空，语言会重新跟随 Windows。</td>
+<td>SAVE 存档保存在用户文件夹的 <code>.pause-menu</code> 中：每个存档包含窗口列表和一张小截图。日程、笔记和设置也保存在那里。删除该文件夹后，它们都会消失，语言会重新跟随 Windows。</td>
 </tr>
 </table>
 
