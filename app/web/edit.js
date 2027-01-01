@@ -36,22 +36,27 @@ function event({p,ev,save,drop}){
   else if(at==3){const W=all?WARN_DAY:WARN;warn=W[(Math.max(0,W.indexOf(warn))+d+W.length)%W.length]}
   else if(at==4)btnAt=Math.min(acts.length-1,Math.max(0,btnAt+d));draw()}
  function go(i){at=(i+5)%5;typed='';btnAt=0;at?title.blur():title.focus();draw()}
+ // a click puts the cursor into the name without go()
+ title.addEventListener('focus',()=>{if(at){at=btnAt=0;typed='';draw()}});
  function draw(){under.style.background=at?'var(--h9fe6ff)':RED;rows.forEach((r,i)=>{const on=at==i+1;r.bg.style.opacity=on?1:0;r.g.style.color=on?'#fff':NAVY});
   const far=Math.round((noon(day)-noon(new Date))/DAY);rows[0].v.textContent=day.toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'long',...(day.getFullYear()!=new Date().getFullYear()?{year:'numeric'}:{})})+(far==0?' · '+L('сегодня','today'):far==1?' · '+L('завтра','tomorrow'):'');
   rows[1].v.textContent=typed?(typed+'––––').slice(0,4).replace(/^(..)/,'$1:'):all?L('весь день','all day'):hm(new Date(2027,0,1,Math.floor(mins/60),mins%60));rows[2].v.textContent=say(warn);
   acts.forEach((a,i)=>a.look(at==4&&i==btnAt||at!=4&&!i))}
  const enter=()=>at==4?acts[btnAt].run(performance.now()/1e3):finish();
- now={root,kind:'event',field:()=>at?null:title,tip:()=>at==2?L('← → время, или набери цифры','← → the time, or type the digits'):at==0?L('Enter сохранит   ↓ день и время','Enter saves   ↓ day and time'):L('← → меняют значение','← → change the value'),leave(){end()},esc(){end()},enter,
+ now={root,kind:'event',field:()=>at?null:title,write(){if(at)go(0)},tip:()=>at==2?L('← → время, или набери цифры','← → the time, or type the digits'):at==0?L('Enter сохранит   ↓ день и время','Enter saves   ↓ day and time'):L('← → меняют значение','← → change the value'),leave(){end()},esc(){end()},enter,
   dir(dx,dy){if(dy)go(at+dy);else if(at)change(dx)},
   key(k){const c=k.code;if(c=='Escape'){k.preventDefault();end();return}if(c=='Enter'||c=='NumpadEnter'){k.preventDefault();if(!k.repeat)return enter();return}
    if(c=='ArrowDown'||c=='ArrowUp'||c=='Tab'){k.preventDefault();go(at+(c=='ArrowUp'||c=='Tab'&&k.shiftKey?-1:1));return}
-   if(!at)return;k.preventDefault();if(c=='ArrowLeft')change(-1);else if(c=='ArrowRight')change(1);
-   else if(at==2&&/^\d$/.test(k.key)){typed+=k.key;if(typed.length==4){const h=+typed.slice(0,2),m=+typed.slice(2);typed='';if(h<24&&m<60){all=false;mins=h*60+m;if(!WARN.includes(warn))warn=0}else{draw();return L('Такого времени нет','There is no such time')}}draw()}
+   if(!at)return;
+   // letters on any other row are meant for the name: the key goes on into the field
+   const digit=/^\d$/.test(k.key),ctrl=k.ctrlKey||k.metaKey;if(ctrl?c=='KeyV':k.key.length==1&&k.key!=' '&&!(at==2&&digit)){go(0);return}
+   k.preventDefault();if(c=='ArrowLeft')change(-1);else if(c=='ArrowRight')change(1);
+   else if(at==2&&digit){typed+=k.key;if(typed.length==4){const h=+typed.slice(0,2),m=+typed.slice(2);typed='';if(h<24&&m<60){all=false;mins=h*60+m;if(!WARN.includes(warn))warn=0}else{draw();return L('Такого времени нет','There is no such time')}}draw()}
    else if(at==2&&c=='Backspace'){typed=typed.slice(0,-1);draw()}}};
  go(0)}
 
 return{text,event,hold,get on(){return!!now},get kind(){return now?.kind},tip:()=>now.tip(),
  leave(){return now?.leave()},esc(){return now?.esc()},enter(){return now?.enter()},dir(...a){return now?.dir(...a)},
  // keys of the browser (reload, print, search) stay off; the keys of writing work as everywhere
- key(k){if(k.isComposing||k.keyCode==229)return;if(/^F\d/.test(k.code)||k.altKey&&!k.ctrlKey||k.ctrlKey&&!k.altKey&&!/^(Key[ACVXZY]|Arrow|Backspace|Delete|Home|End|Enter)/.test(k.code)){k.preventDefault();return}return now.key(k)},
+ key(k){if(k.isComposing||k.keyCode==229){now.write?.();return}if(/^F\d/.test(k.code)||k.altKey&&!k.ctrlKey||k.ctrlKey&&!k.altKey&&!/^(Key[ACVXZY]|Arrow|Backspace|Delete|Home|End|Enter)/.test(k.code)){k.preventDefault();return}return now.key(k)},
  drop(){end()}}}

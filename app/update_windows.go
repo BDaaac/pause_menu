@@ -15,7 +15,7 @@ import (
 // nothing is downloaded by itself: the release page opens when the person asks for it. SYSTEM has a switch for this.
 
 const (
-	version     = "1.1.0"
+	version     = "1.1.1"
 	releasePage = "https://github.com/BDaaac/pause_menu/releases/latest"
 )
 
