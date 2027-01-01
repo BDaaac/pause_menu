@@ -8,6 +8,12 @@
 
 [Видео в Full HD](docs/demo.mp4). Рабочий стол, файлы и разговоры в демо вымышленные.
 
+## Скачать
+
+[**Скачать PAUSE.exe**](https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe) для 64-битной Windows 10 или 11, ещё есть [все версии](https://github.com/BDaaac/pause_menu/releases). Запусти файл и нажми **Alt + Ё**. Устанавливать ничего не нужно.
+
+Подписи у файла нет, поэтому Windows или антивирус могут предупредить при первом запуске. Можно и [собрать программу самому](#сборка). Для Windows 10 может понадобиться [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), в Windows 11 он уже есть.
+
 ## Разделы
 
 | Раздел | Что показывает | Что можно сделать |
@@ -56,7 +62,7 @@ $env:CGO_ENABLED = "0"
 go build -trimpath -ldflags "-H windowsgui" -o PAUSE.exe .
 ```
 
-Получится один файл `PAUSE.exe`, устанавливать его не нужно. Подписи у него нет, поэтому Windows или антивирус могут предупредить при первом запуске.
+Получится один файл `PAUSE.exe`.
 
 ## Запуск вместе с Windows
 
@@ -85,6 +91,12 @@ node app/test/demo.cjs out
 $env:PAUSE_LANG = "en"  # дальше те же команды проверят и запишут английское меню
 ```
 
+## Лицензия
+
+[MIT](LICENSE). Код можно использовать, менять и распространять, если сохранить указание автора.
+
 ## Чужие части
 
 [three.js](https://threejs.org/) под лицензией MIT, шрифты [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) под SIL Open Font License. Тексты лицензий лежат рядом с файлами в `app/web`.
+
+Библиотеки Go: [go-webview2](https://github.com/jchv/go-webview2) (MIT, внутри загрузчик Microsoft WebView2 под лицензией типа BSD), [go-winloader](https://github.com/jchv/go-winloader) (ISC) и [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) (BSD).

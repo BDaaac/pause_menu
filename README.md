@@ -8,6 +8,12 @@ A pause menu for Windows in the style of Japanese RPGs. Press <kbd>Alt</kbd> + <
 
 [Full HD video](docs/en/demo.mp4). The desktop, files and chats in the demo are made up.
 
+## Download
+
+[**Download PAUSE.exe**](https://github.com/BDaaac/pause_menu/releases/latest/download/PAUSE.exe) for 64-bit Windows 10 or 11, or see [all versions](https://github.com/BDaaac/pause_menu/releases). Run it and press <kbd>Alt</kbd> + <kbd>&#96;</kbd>. There is nothing to install.
+
+The file is not signed, so Windows or your antivirus may warn you on the first start. You can also [build it yourself](#build). Windows 10 may need the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), Windows 11 already has it.
+
 ## Sections
 
 | Section | What it shows | What you can do |
@@ -56,7 +62,7 @@ $env:CGO_ENABLED = "0"
 go build -trimpath -ldflags "-H windowsgui" -o PAUSE.exe .
 ```
 
-The result is a single file, `PAUSE.exe`, with nothing to install. It is not signed, so Windows or your antivirus may warn you on the first start.
+The result is a single file, `PAUSE.exe`.
 
 ## Start with Windows
 
@@ -85,6 +91,12 @@ node app/test/run.cjs 1280 720 out
 node app/test/demo.cjs out
 ```
 
+## License
+
+[MIT](LICENSE). You can use, change and share the code if you keep the copyright notice.
+
 ## Third-party parts
 
 [three.js](https://threejs.org/) under the MIT license, [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) fonts under the SIL Open Font License. The license texts are next to the files in `app/web`.
+
+Go libraries: [go-webview2](https://github.com/jchv/go-webview2) (MIT, includes the Microsoft WebView2 loader under a BSD-style license), [go-winloader](https://github.com/jchv/go-winloader) (ISC) and [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) (BSD).
