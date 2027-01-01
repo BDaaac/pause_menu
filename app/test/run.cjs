@@ -1,6 +1,7 @@
 // Drives the page with a fake desktop. Usage: node run.cjs W H outdir [part]
 // PAUSE_DATA=file.json shows real data (PAUSE.exe -data file.json writes it), PAUSE_DATA=empty shows a computer with nothing on it.
 // PAUSE_LANG=en shows the English menu and checks that no Russian text is left in it.
+// PAUSE_THEME=5 starts with that theme from look.js.
 // part: base, keys, lists, lists2, mouse, lang, music, memo, rows; they do not depend on each other and can run at the same time. Without it all of them run.
 const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const [W,H,out,part]=[+process.argv[2],+process.argv[3],process.argv[4],process.argv[5]];const root=path.join(__dirname,'../web');fs.mkdirSync(out,{recursive:true});
@@ -27,7 +28,7 @@ const sample={lang:L('ru','en'),host:'NOTEBOOK',load:{cpu:12,cpuTop:'Firefox',cp
  hist:{cpu:hour(i=>22+18*Math.sin(i/9)+30*(i%37<5)),mem:hour(i=>48+i/12),gpu:hour(i=>i<60?-1:12+10*Math.sin(i/5)),disk:hour(i=>i%23<3?60:4),bat:hour(i=>60-i/4.3)},
  events:[[0,[18,30],10,L('Созвон с командой <b>','Call with the team <b>')],[0,null,0,L('Сдать отчёт','Hand in the report')],[1,[9,5],60,L('Очень длинное название события, которое не помещается в строку','A very long name of an event that does not fit into its row')],[40,[12,0],-1,L('Поездка','A trip')]].map(([day,t,warn,title],i)=>({id:900+i,title,time:dayAt(day,t),all:!t,warn})),
  notes:[[L('Список покупок\nвода\nзарядка\n<img src=x onerror=boom()>','Shopping list\nwater\ncharger\n<img src=x onerror=boom()>'),true],[L('Идея для видео: ','An idea for a video: ')+L('показать меню на большом экране ','show the menu on a big screen ').repeat(30),false],['x',false]].map(([text,pin],i)=>({id:700+i,text,pin,time:now-i*9000})),
- view:{theme:0,accent:0,tilt:50,clock:0}};
+ view:{theme:+process.env.PAUSE_THEME||0,accent:0,tilt:50,clock:0}};
 const D=!process.env.PAUSE_DATA?sample:process.env.PAUSE_DATA=='empty'?{mix:null,media:[],clips:[],shelf:[],key:'',upd:{now:'1.1.0',new:'',auto:true},lang:L('ru','en'),host:'',load:{cpu:0,gpu:-1,mem:4,memAll:8,free:9,disk:100,bat:-1,ac:true,up:4000,threads:4},sound:{},mic:{},bright:-1,net:'',files:[],devs:[],apps:[],agents:[],wins:null,desks:[null,null,null],back:''}:JSON.parse(fs.readFileSync(process.env.PAUSE_DATA,'utf8'));
 const SCRS=['status','inventory','equipment','skills','party','map','music','calendar','notes','save','system','return'];const done=[];const doIt=(what,i,a)=>{done.push(what+' '+i+' '+a);const o={volume:{},bright:{},mute:{},mic:{},file:a==2?{note:'bin',ok:true}:{close:true},window:a?{note:'done'}:{close:true},save:{note:'slot '+(i+1),ok:true},appvol:{},track:{ok:true},clip:a==1?{note:'copied'}:a==2||a==4?{note:'erased',ok:true}:a==3?{note:'on the shelf',ok:true}:{close:true},shelf:a==4?{note:'off the shelf',ok:true}:a==2?{note:'copied'}:{close:true},hotkey:{note:'new key',ok:true},updates:{ok:true},update:{note:'found',ok:true},lang:{note:'',ok:true},event:{note:'event deleted',ok:true},note:a==1?{note:'copied'}:{note:a==2?'note deleted':'',ok:true},view:{note:'',ok:true}}[what]||{close:true};
  if(what=='file'&&a==3){D.shelf=[{...D.files[i],gone:false},...D.shelf];return{note:'on the shelf',ok:true}}
@@ -44,7 +45,7 @@ const srv=http.createServer((q,r)=>{const p=q.url.slice(1);const s=(b,w,h)=>{r.w
  const f=path.join(root,u.pathname);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0,'127.0.0.1',async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),pg=await b.newPage({viewport:{width:W,height:H}});const log=global.LOG=[];global.PG=pg;pg.on('pageerror',e=>log.push('PAGEERR '+e.message));pg.on('console',m=>/error/i.test(m.type())&&log.push(m.text().slice(0,300)));
  await pg.addInitScript(()=>{window.chrome=window.chrome||{};window.msgs=[];window.chrome.webview={postMessage:s=>msgs.push(s)}});
- await pg.goto(`http://127.0.0.1:${srv.address().port}/index.html?lang=${D.lang||'ru'}`);const until=(f,a)=>pg.waitForFunction(f,a,{timeout:20000}),snap=n=>pg.screenshot({path:`${out}/${n}.png`}),st=()=>pg.evaluate(()=>live.state);
+ await pg.goto(`http://127.0.0.1:${srv.address().port}/index.html?lang=${D.lang||'ru'}&theme=${D.view?.theme||0}`);const until=(f,a)=>pg.waitForFunction(f,a,{timeout:20000}),snap=n=>pg.screenshot({path:`${out}/${n}.png`}),st=()=>pg.evaluate(()=>live.state);
  const AGAIN=L('Нажми ещё раз','Press again'),fail=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m)};
  await until(()=>msgs.includes('ready'));
  const cycle=async id=>{await pg.evaluate(o=>live.open(o),{id,w:W,h:H,capMs:20,wins:wins.map(o=>({id:o.id,rect:{L:o.x,T:o.y,R:o.x+o.w,B:o.y+o.h}}))});await until(i=>msgs.includes('shown:'+i),id)};
@@ -140,7 +141,7 @@ const srv=http.createServer((q,r)=>{const p=q.url.slice(1);const s=(b,w,h)=>{r.w
   // theme, colour, tilt and clock
   await to('system');await key('Tab');await until(()=>SCR.N.system.keys[0]=='theme');await shot('v-0');fail(1,'Tab opens the second page');
   const col=()=>pg.evaluate(()=>getComputedStyle(document.querySelector('#ui .a')).getPropertyValue('--h04155a')+getComputedStyle(document.documentElement).getPropertyValue('--red')+X.U.hue.value.elements.map(x=>x.toFixed(2)));let was=await col();
-  for(let k=1;k<5;k++){await key('ArrowRight');await did('view 0 '+k,'theme '+k);const c=await col();fail(c!=was,'the colours change');was=c;await shot('v-theme'+k)}
+  for(let k=1;k<6;k++){await key('ArrowRight');await did('view 0 '+k,'theme '+k);const c=await col();fail(c!=was,'the colours change');was=c;await shot('v-theme'+k)}
   await key('ArrowRight');await did('view 0 0','the list goes round');await line('accent');for(let k=1;k<5;k++){await key('Enter');await did('view 1 '+k,'colour '+k)}await shot('v-accent');
   await line('tilt');await key('ArrowLeft');await did('view 2 45','the tilt is a slider');await line('clock');await key('ArrowRight');await did('view 3 1','12 hours');await key('Escape');await until(()=>live.state.view===null&&!live.state.moving);await shot('v-main');
   await pg.evaluate(()=>live.close());await until(()=>live.state.st=='idle');await cycle(501);await pg.evaluate(()=>live.shown(80));await until(()=>live.state.t>2.6);await shot('v-clock12');fail(/[ap]\.?m|^\D*\d+:\d\d/i.test(await pg.evaluate(()=>X.clock.textContent)),'the clock: '+await pg.evaluate(()=>X.clock.textContent))}

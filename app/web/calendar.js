@@ -30,7 +30,7 @@ function day_(){const k=u.days.findIndex(d=>same(d,cur)),f=far(cur);u.at=[k%7,Ma
  u.big.textContent=cur.getDate();const x=u.big.offsetWidth+22;u.wd.style.left=u.rel.style.left=x+'px';u.wd.textContent=cur.toLocaleDateString(loc(),{weekday:'long'});u.wd.style.transform='';const w=u.wd.offsetWidth;if(w>720-x)u.wd.style.transform=`scale(${(720-x)/w})`;
  u.rel.textContent=f==0?L('сегодня','today'):f==1?L('завтра','tomorrow'):f==-1?L('вчера','yesterday'):f>0?L('через ','in ')+pl(f,'день','дня','дней','day'):pl(-f,'день','дня','дней','day')+L(' назад',' ago');
  u.list.replaceChildren();const ev=of(cur);u.ev=ev;act=cl(act,0,ev.length);
- u.rows=[...ev,null].map((e,i)=>{const g=zero(u.list),on=zero(g),off=zero(g);[[on,1],[off,0]].forEach(([p,a])=>{if(a)slab(p,-26,-12,730,94,'#fff',1,11);if(!e){el(p,`left:0;top:12px;font-size:60px;color:${a?RED:NAVY}`,'+ '+L('Новое событие','New event'));return}
+ u.rows=[...ev,null].map((e,i)=>{const g=zero(u.list),on=zero(g),off=zero(g);[[on,1],[off,0]].forEach(([p,a])=>{if(a)slab(p,-26,-12,730,94,'var(--paper)',1,11);if(!e){el(p,`left:0;top:12px;font-size:60px;color:${a?RED:NAVY}`,'+ '+L('Новое событие','New event'));return}
    const t=cut(p,`left:0;top:${e.all?20:10}px;font-size:${e.all?40:60}px;color:${a?RED:BL}`,180,e.all?L('весь день','all day'):hm(start(e)));cut(p,`left:${Math.max(150,t.offsetWidth+22)}px;top:10px;font-size:60px;line-height:.95;color:${NAVY}`,680-Math.max(150,t.offsetWidth+22),E(e.title))});hear(el(g,'left:-26px;top:-12px;width:730px;height:94px'),'calendar','row',i);return{g,on,off}})}
 
 function pick(d,t){const m=d.getMonth()!=cur.getMonth()||d.getFullYear()!=cur.getFullYear();was=m?null:pos(T);cur=noon(d);act=0;if(m)month_();day_();if(!was)was=u.at;lk=t??T;sync()}

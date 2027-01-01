@@ -20,7 +20,7 @@ const WARN=[-1,0,5,10,30,60,1440],WARN_DAY=[-1,0,1440];
 const DAY=86400e3,noon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
 function event({p,ev,save,drop}){
  const root=zero(p);el(root,`left:-960px;top:-540px;width:3840px;height:2160px;background:var(--h04155ae0);pointer-events:auto`);
- const b=zero(root,'left:330px;top:250px;transform:rotate(-4deg)');slab(b,0,0,1250,660,'#fff',1,20);
+ const b=zero(root,'left:330px;top:250px;transform:rotate(-4deg)');slab(b,0,0,1250,660,'var(--paper)',1,20);
  let day=noon(new Date(ev.time*1e3)),all=ev.all,mins=all?600:new Date(ev.time*1e3).getHours()*60+new Date(ev.time*1e3).getMinutes(),warn=ev.warn,at=0,btnAt=0,typed='';
  const title=input(b,'input',`left:70px;top:92px;width:1090px;height:96px;font:inherit;font-size:84px;line-height:96px;padding:0;color:${NAVY};caret-color:${RED}`,'');title.maxLength=200;title.value=ev.title;title.placeholder=L('Что будет?','What will happen?');
  el(b,`left:70px;top:50px;font-size:28px;color:${INK}`,ev.id?L('Событие','Event'):L('Новое событие','New event'),'a sm');const under=el(b,`left:70px;top:192px;width:1090px;height:6px`);

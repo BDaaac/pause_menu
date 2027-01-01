@@ -639,7 +639,7 @@ func main() {
 	}
 	ed.Resize()
 	ed.Show()
-	ed.Navigate(url + "index.html?lang=" + langCode())
+	ed.Navigate(url + "index.html?lang=" + langCode() + "&theme=" + strconv.Itoa(view().Theme))
 
 	var m msgT
 	for {
